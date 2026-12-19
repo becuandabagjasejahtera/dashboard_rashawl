@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashboard Penjualan &amp; Keuangan Rashawl</title>
-<meta name="claude:search" content="Dashboard penjualan dan keuangan dengan sidebar menu Penjualan, Data Income, Kas &amp; Bank, dan Laba Rugi. Pengguna memfilter tanggal, channel, dan produk, lalu melihat kartu KPI, grafik tren, grafik batang metode pembayaran, saldo rekening, dan laporan laba rugi bulanan. Gaya panel putih dengan grafik batang hitam soft; mirip dashboard analitik retail.">
+<meta name="claude:search" content="Dashboard penjualan dan keuangan dengan sidebar menu Penjualan, Data Income, dan Kas &amp; Bank. Pengguna memfilter tanggal, channel, dan produk, lalu melihat kartu KPI, grafik tren, grafik batang metode pembayaran, dan saldo rekening. Gaya panel putih dengan grafik batang hitam soft; mirip dashboard analitik retail.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -210,7 +210,7 @@
       <button class="nav-btn active" data-page="penjualan"><span class="dot"></span> Penjualan</button>
       <button class="nav-btn" data-page="income"><span class="dot"></span> Data Income</button>
       <button class="nav-btn" data-page="kasbank"><span class="dot"></span> Kas &amp; Bank</button>
-      <button class="nav-btn" data-page="lr"><span class="dot"></span> Laba Rugi</button>
+      <button class="nav-btn" data-page="lr" style="display:none"><span class="dot"></span> Laba Rugi</button><!-- Laba Rugi disembunyikan sementara -->
     </nav>
     <div style="padding:0 16px 14px;">
       <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:#9EB2A8; font-weight:700; margin-bottom:8px;">Channel Penjualan</div>
