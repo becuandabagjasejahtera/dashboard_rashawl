@@ -6,6 +6,7 @@ Untuk memperbarui:
 1. Unduh file terbaru dari Google Drive ke folder `data/` (folder ini tidak ikut di-commit):
    | Nama file di `data/` | Sumber di Drive |
    |---|---|
+   | `sales2025.xlsx` | `Data Penjualan Rashawl Seragam 2025` (sheet "Harian Semua Channel" & "Detail Item 2025") |
    | `sales2026.xlsx` | `05_rashawl_sales_2026` (sheet "Harian Semua Channel" & "Detail Item 2026") |
    | `cashbank.xlsx` | `02_cash&bank_rashawl` (sheet Petty Cash, Rek CV, Rek Online, Renni, Kas Besar) |
    | `fin.xlsx` | `04_finance_report_rashawl` (sheet "Laba Rugi") |

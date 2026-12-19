@@ -3,8 +3,12 @@ import os
 D=os.environ.get('RASHAWL_DATA','data/')
 out={}
 # ---------------- SALES ----------------
-h=pd.read_excel(D+'sales2026.xlsx','Harian Semua Channel',header=3)
-h=h[h['Tahun']!='TOTAL'].copy()
+SRC=[('sales2025.xlsx','Detail Item 2025'),('sales2026.xlsx','Detail Item 2026')]
+hs=[];its=[]
+for f,itsheet in SRC:
+    x=pd.read_excel(D+f,'Harian Semua Channel',header=3); hs.append(x[x['Tahun']!='TOTAL'].copy())
+    its.append(pd.read_excel(D+f,itsheet,header=3))
+h=pd.concat(hs,ignore_index=True)
 h['date']=pd.to_datetime(h['Tanggal']).dt.strftime('%Y-%m-%d')
 num=['Jumlah Transaksi','Qty Terjual (pcs)','Cash','Debet BCA','QRIS','Debet Mandiri','Transfer','Kredit','Voucher / Diskon','Netto (Rp)','Bruto (Rp)','Ongkir Ditagihkan (Rp)']
 h[num]=h[num].fillna(0).astype(float)
@@ -12,9 +16,9 @@ R_QRIS,R_DEB,R_KR=0.007,0.0015,0.02
 h['mdr_qris']=h['QRIS']*R_QRIS; h['mdr_deb']=(h['Debet BCA']+h['Debet Mandiri'])*R_DEB; h['mdr_kr']=h['Kredit']*R_KR
 h['mdr']=h.mdr_qris+h.mdr_deb+h.mdr_kr
 g=h.groupby(['date','Channel'],as_index=False)[num+['mdr_qris','mdr_deb','mdr_kr','mdr']].sum()
-CH=['Store Rancakendal','Store PVJ','Online PVJ','Online WhatsApp']
+CH=['Store Mangga','Store Rancakendal','Store PVJ','Online PVJ','Online WhatsApp']
 NOITEM='(Rincian item tidak tersedia)'
-it=pd.read_excel(D+'sales2026.xlsx','Detail Item 2026',header=3)
+it=pd.concat(its,ignore_index=True)
 it=it[it['Status']=='COMPLETED'].copy()
 it['date']=pd.to_datetime(it['Tanggal']).dt.strftime('%Y-%m-%d')
 it['Qty']=it['Qty'].astype(float); it['Amount (Rp)']=it['Amount (Rp)'].astype(float)
@@ -25,17 +29,22 @@ for _,r in g.iterrows():
     sub=ii[(ii.date==r.date)&(ii.Channel==r.Channel)]
     iq,ia=sub.Qty.sum(),sub['Amount (Rp)'].sum()
     lines=[]
-    if len(sub) and iq<=r['Qty Terjual (pcs)']+1e-9 and ia<=r['Netto (Rp)']+1:
-        for _,s in sub.iterrows(): lines.append([s['Nama Barang'],s.Qty,s['Amount (Rp)']])
-        rq,ra=r['Qty Terjual (pcs)']-iq, r['Netto (Rp)']-ia
+    if len(sub) and iq<=r['Qty Terjual (pcs)']+1e-9 and ia<=r['Bruto (Rp)']+1 and ia>0:
+        sc=min(1.0, r['Netto (Rp)']/ia)   # item amount bisa sebelum voucher: skala ke netto
+        for _,s_ in sub.iterrows(): lines.append([s_['Nama Barang'],s_.Qty,s_['Amount (Rp)']*sc])
+        rq,ra=r['Qty Terjual (pcs)']-iq, r['Netto (Rp)']-ia*sc
         if abs(rq)>1e-9 or abs(ra)>1: lines.append([NOITEM,rq,ra])
     else:
         if len(sub): dropped_days+=1
         lines.append([NOITEM,r['Qty Terjual (pcs)'],r['Netto (Rp)']])
     N=r['Netto (Rp)'] or 0
-    for p,q,a in lines:
-        sh=(a/N) if N else (1.0 if p==NOITEM else 0)
-        v=r['Voucher / Diskon']*sh
+    if lines:
+        rs=[round(l[2]) for l in lines]; rs[-1]+=round(N)-sum(rs)
+        for l,v in zip(lines,rs): l[2]=v
+    shs=[((l[2]/N) if N else (1.0 if l[0]==NOITEM else 0)) for l in lines]
+    vs=[round(r['Voucher / Diskon']*x) for x in shs]; 
+    if vs: vs[-1]+=round(r['Voucher / Diskon'])-sum(vs)
+    for (p,q,a),sh,v in zip(lines,shs,vs):
         fee=-r.mdr*sh
         pd_rows.append([r.date,p,r.Channel,round(q,4),round(a+v),round(a),0,0,round(fee),0,round(q,4),round(a+v),0,0,0])
 # cols: date product channel qty bruto netto gp cm fee cogs qty_gross bruto_gross retur_qty retur_nominal retur_bruto  (gp/cm/cogs computed in browser)

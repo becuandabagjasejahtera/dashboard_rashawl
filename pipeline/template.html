@@ -240,6 +240,10 @@
           </div>
         </div>
         <div class="filter-group">
+          <div class="flabel">Tahun</div>
+          <div class="chips" id="yearChips"></div>
+        </div>
+        <div class="filter-group">
           <div class="flabel">Produk / SKU</div>
           <div class="multiselect-wrap">
             <button class="multiselect-btn" id="productMsBtn">Semua produk ▾</button>
@@ -273,7 +277,7 @@
           <div class="panel-head">
             <div>
               <h3>Penjualan per Channel</h3>
-              <div class="phint">Kontribusi netto Store Rancakendal, Store PVJ, Online PVJ &amp; Online WhatsApp pada filter aktif</div>
+              <div class="phint">Kontribusi netto tiap channel (Store Mangga, Store Rancakendal, Store PVJ, Online PVJ, Online WhatsApp) pada filter aktif</div>
             </div>
           </div>
           <div class="chart-wrap" style="height:230px;"><canvas id="channelDonut"></canvas></div>
@@ -359,9 +363,9 @@
       </div>
 
       <p class="footnote">
-        Sumber: Google Drive › rashawl › 05 Penjualan Rashawl (sheet "Harian Semua Channel" &amp; "Detail Item 2026" pada 05_rashawl_sales_2026). Channel: Store Rancakendal (Jan–Nov), Store PVJ &amp; Online PVJ (Jan–Feb saja, file Mar–Des belum ada), Online WhatsApp (Jan–Nov) · Desember 2026 belum ada filenya ·
+        Sumber: Google Drive › rashawl › 05 Penjualan Rashawl — 2025: "Data Penjualan Rashawl Seragam 2025" (Store PVJ, Store Mangga, Online PVJ; Jan–Des 2025) · 2026: 05_rashawl_sales_2026 (Store Rancakendal Jan–Nov, Store PVJ &amp; Online PVJ Jan–Feb saja, Online WhatsApp Jan–Nov; Desember 2026 belum ada filenya) — keduanya dari sheet "Harian Semua Channel" &amp; "Detail Item" ·
         Netto = total pembayaran diterima per hari · Bruto (Gross) = Netto + Voucher/Diskon · tidak ada data retur pada file sumber (Retur = 0) ·
-        Rincian per produk diambil dari rekap item kasir (Jubelio POS). Online WhatsApp tidak punya rekap item, dan rekap item Store Rancakendal tidak lengkap (terutama Agu–Nov) — selisihnya dicatat sebagai "(Rincian item tidak tersedia)" supaya total per hari tetap sama persis dengan penjualan harian. Hari Rancakendal yang total rekap itemnya melebihi penjualan harian (kemungkinan tanggal tertukar di rekap kasir) seluruhnya dicatat tanpa rincian item ·
+        Rincian per produk diambil dari rekap item kasir (Jubelio POS). Online WhatsApp 2026 tidak punya rekap item, dan rekap item Store Rancakendal 2026 tidak lengkap (terutama Agu–Nov) — selisihnya dicatat sebagai "(Rincian item tidak tersedia)" supaya total per hari tetap sama persis dengan penjualan harian. Nominal item kasir yang tercatat sebelum voucher diskalakan ke netto hari itu; hari yang total rekap itemnya melebihi penjualan harian (kemungkinan tanggal tertukar di rekap kasir) seluruhnya dicatat tanpa rincian item ·
         COGS = qty × COGS/pcs yang diisi di filter (HPP per pcs belum tersedia di file sumber, jadi default-nya kosong = Rp0) · Gross Profit = Netto − COGS ·
         Contribution Margin = Gross Profit − estimasi biaya MDR (QRIS 0,7% · Debet BCA/Mandiri 0,15% · Kartu Kredit 2%; Cash &amp; Transfer 0%), dialokasikan proporsional ke tiap produk berdasarkan netto per hari.
       </p>
@@ -384,6 +388,10 @@
             <span style="color:var(--muted); font-size:12px;">s/d</span>
             <input type="date" class="textinput" id="dateToIncomeInput">
           </div>
+        </div>
+        <div class="filter-group">
+          <div class="flabel">Tahun</div>
+          <div class="chips" id="yearChipsIncome"></div>
         </div>
       </div>
 
@@ -648,8 +656,8 @@ let dateFrom = DATE_MIN, dateTo = DATE_MAX;
 let dateFromIncome = DATE_MIN, dateToIncome = DATE_MAX;
 let granularity = 'day';
 let selectedChannel = 'all'; // 'all' | salah satu channel
-const CHANNELS = DATA.meta.channels; // ['Store Rancakendal','Store PVJ','Online PVJ','Online WhatsApp']
-const CH_COLORS = {'Store Rancakendal':'#1F5E4D','Store PVJ':'#C68A2E','Online PVJ':'#3E6E8E','Online WhatsApp':'#B4552F'};
+const CHANNELS = DATA.meta.channels; // ['Store Mangga','Store Rancakendal','Store PVJ','Online PVJ','Online WhatsApp']
+const CH_COLORS = {'Store Mangga':'#7C4DFF','Store Rancakendal':'#1F5E4D','Store PVJ':'#C68A2E','Online PVJ':'#3E6E8E','Online WhatsApp':'#B4552F'};
 
 document.getElementById('sidebarFoot').textContent =
   `Periode data: ${dateLabel(DATE_MIN)} – ${dateLabel(DATE_MAX)} · ${fmtNum(DATA.meta.n_orders)} transaksi · ${DATA.meta.n_products} produk · ${CHANNELS.length} channel`;
@@ -706,13 +714,31 @@ function initDateInputs(fromEl, toEl, initFrom, initTo, onChange){
 initDateInputs(
   document.getElementById('dateFromInput'), document.getElementById('dateToInput'),
   dateFrom, dateTo,
-  (f,t)=>{ dateFrom=f; dateTo=t; render(); }
+  (f,t)=>{ dateFrom=f; dateTo=t; render(); syncYearChips('yearChips', f, t); }
 );
 initDateInputs(
   document.getElementById('dateFromIncomeInput'), document.getElementById('dateToIncomeInput'),
   dateFromIncome, dateToIncome,
-  (f,t)=>{ dateFromIncome=f; dateToIncome=t; renderIncome(); }
+  (f,t)=>{ dateFromIncome=f; dateToIncome=t; renderIncome(); syncYearChips('yearChipsIncome', f, t); }
 );
+
+/* ================= Pintasan Tahun (2025 / 2026 / Semua) ================= */
+const YEARS = Array.from(new Set(DATA.product_daily.map(r=>r.date.slice(0,4)))).sort();
+function yearRange(y){ return y==='all' ? [DATE_MIN, DATE_MAX] : [ (y+'-01-01')<DATE_MIN?DATE_MIN:y+'-01-01', (y+'-12-31')>DATE_MAX?DATE_MAX:y+'-12-31' ]; }
+function syncYearChips(id, f, t){
+  document.querySelectorAll('#'+id+' .chip').forEach(c=>{ const [a,b]=yearRange(c.dataset.y); c.classList.toggle('active', a===f && b===t); });
+}
+function initYearChips(id, fromId, toId, apply){
+  const wrap = document.getElementById(id); wrap.innerHTML='';
+  [...YEARS, 'all'].forEach(y=>{
+    const c = document.createElement('div'); c.className='chip small'; c.dataset.y=y; c.textContent = y==='all' ? 'Semua' : y;
+    c.onclick = ()=>{ const [f,t]=yearRange(y); document.getElementById(fromId).value=f; document.getElementById(toId).value=t; apply(f,t); syncYearChips(id,f,t); };
+    wrap.appendChild(c);
+  });
+}
+initYearChips('yearChips','dateFromInput','dateToInput',(f,t)=>{ dateFrom=f; dateTo=t; render(); });
+initYearChips('yearChipsIncome','dateFromIncomeInput','dateToIncomeInput',(f,t)=>{ dateFromIncome=f; dateToIncome=t; renderIncome(); });
+syncYearChips('yearChips', dateFrom, dateTo); syncYearChips('yearChipsIncome', dateFromIncome, dateToIncome);
 
 /* ================= Product multiselect ================= */
 const msPanel = document.getElementById('productMsPanel');
@@ -887,7 +913,7 @@ function renderTopCityTable(){
   CHANNELS.forEach(c=>{ byC[c]={channel:c, qty:0,bruto:0,netto:0,gp:0,cm:0,trx:0}; });
   rows.forEach(r=>{ const t=byC[r.channel]; if(!t) return; t.qty+=r.qty_gross; t.bruto+=r.bruto_gross; t.netto+=r.netto; t.gp+=r.gp; t.cm+=r.cm; });
   filteredPayDaily().forEach(r=>{ if(byC[r.channel]) byC[r.channel].trx+=r.n_trx; });
-  const arr = Object.values(byC).filter(c=>channelMatch(c.channel)).sort((a,b)=>b.netto-a.netto);
+  const arr = Object.values(byC).filter(c=>channelMatch(c.channel) && (c.netto!==0 || c.trx!==0)).sort((a,b)=>b.netto-a.netto);
   const tbody = document.getElementById('topCityBody');
   tbody.innerHTML='';
   arr.forEach((c,i)=>{
