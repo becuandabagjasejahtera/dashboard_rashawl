@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Penjualan &amp; Keuangan Rashawl</title>
+<meta name="claude:search" content="Dashboard penjualan dan keuangan dengan sidebar menu Penjualan, Data Income, Kas &amp; Bank, dan Laba Rugi. Pengguna memfilter tanggal, channel, dan produk, lalu melihat kartu KPI, grafik tren, grafik batang metode pembayaran, saldo rekening, dan laporan laba rugi bulanan. Gaya panel putih dengan grafik batang hitam soft; mirip dashboard analitik retail.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#132019;
+    --paper:#F4F2EC;
+    --panel:#FFFFFF;
+    --line:#E1DED2;
+    --moss:#1F5E4D;
+    --moss-dark:#123D32;
+    --gold:#C68A2E;
+    --clay:#B4552F;
+    --sky:#3E6E8E;
+    --muted:#6B7268;
+    --danger:#B3402C;
+    --good:#1F5E4D;
+    --soft:#2B2B2B; /* hitam soft untuk semua bar */
+    --radius:14px;
+    --shadow:0 1px 2px rgba(19,32,25,.06), 0 6px 20px rgba(19,32,25,.05);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'JetBrains Mono', monospace;}
+  a{color:inherit;}
+
+  /* ---------- Layout ---------- */
+  .app{display:flex; min-height:100vh;}
+  .sidebar{
+    width:230px; flex-shrink:0;
+    background:var(--moss-dark);
+    color:#EFEAE0;
+    display:flex; flex-direction:column;
+    position:sticky; top:0; height:100vh;
+  }
+  .brand{
+    padding:26px 22px 18px 22px;
+    border-bottom:1px solid rgba(239,234,224,.12);
+  }
+  .brand .kicker{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#B9CBC2; margin-bottom:4px;}
+  .brand h1{font-size:19px; margin:0; font-weight:800; line-height:1.25;}
+  .nav{padding:16px 12px; flex:1;}
+  .nav button{
+    display:flex; align-items:center; gap:10px;
+    width:100%; text-align:left; padding:11px 14px; margin-bottom:4px;
+    background:transparent; border:none; border-radius:10px;
+    color:#DCE6DF; font-size:14.5px; font-weight:600; cursor:pointer;
+    font-family:inherit;
+    transition:background .15s ease;
+  }
+  .nav button:hover{background:rgba(239,234,224,.08);}
+  .nav button.active{background:#EFEAE0; color:var(--moss-dark);}
+  .nav .dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.55;flex-shrink:0;}
+  .sidebar-foot{padding:16px 22px 20px; font-size:11.5px; color:#9EB2A8; border-top:1px solid rgba(239,234,224,.1);}
+  .sidebar .chip{background:rgba(239,234,224,.08); border-color:rgba(239,234,224,.18); color:#DCE6DF;}
+  .sidebar .chip.active{background:#EFEAE0; border-color:#EFEAE0; color:var(--moss-dark);}
+
+  .main{flex:1; min-width:0; padding:26px 32px 60px;}
+  .topbar{display:flex; justify-content:space-between; align-items:flex-start; gap:24px; margin-bottom:22px; flex-wrap:wrap;}
+  .topbar h2{font-size:24px; margin:0 0 4px; font-weight:800;}
+  .topbar p{margin:0; color:var(--muted); font-size:13.5px; max-width:560px;}
+
+  /* ---------- Filter bar ---------- */
+  .filterbar{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px 16px; margin-bottom:20px; display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start;
+    box-shadow:var(--shadow);
+  }
+  .filter-group{display:flex; flex-direction:column; gap:7px;}
+  .filter-group .flabel{font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:700;}
+  .chips{display:flex; gap:6px; flex-wrap:wrap; max-width:520px;}
+  .chip{
+    padding:5px 11px; border-radius:20px; border:1px solid var(--line); background:#FBFAF6;
+    font-size:12.5px; font-weight:600; cursor:pointer; color:var(--ink); user-select:none;
+    transition:all .12s ease;
+  }
+  .chip.active{background:var(--moss); border-color:var(--moss); color:#fff;}
+  .chip.small{padding:4px 9px; font-size:11.5px;}
+  .linklike{font-size:11.5px; color:var(--sky); font-weight:700; cursor:pointer; background:none; border:none; padding:0; font-family:inherit;}
+
+  select.dropdown, input.textinput{
+    font-family:inherit; font-size:13px; padding:7px 10px; border-radius:8px; border:1px solid var(--line);
+    background:#fff; color:var(--ink);
+  }
+  .multiselect-wrap{position:relative;}
+  .multiselect-btn{
+    padding:7px 12px; border-radius:8px; border:1px solid var(--line); background:#fff;
+    font-size:12.5px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:8px; min-width:180px;
+  }
+  .multiselect-panel{
+    display:none; position:absolute; top:calc(100% + 6px); left:0; z-index:50;
+    background:#fff; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);
+    padding:10px; width:280px; max-height:280px; overflow:auto;
+  }
+  .multiselect-panel.open{display:block;}
+  .ms-row{display:flex; align-items:center; gap:8px; padding:4px 2px; font-size:12.5px; cursor:pointer; border-radius:6px;}
+  .ms-row:hover{background:#F4F2EC;}
+  .ms-actions{display:flex; gap:10px; margin-bottom:6px; padding-bottom:8px; border-bottom:1px solid var(--line);}
+
+  /* ---------- Cards / KPI ---------- */
+  .kpi-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(175px,1fr)); gap:12px; margin-bottom:22px;}
+  .kpi{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:16px 17px;
+    box-shadow:var(--shadow); position:relative; overflow:hidden;
+  }
+  .kpi .bar{position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--soft)!important;}
+  .kpi .klabel{font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.05em; margin-bottom:8px;}
+  .kpi .kval{font-size:21px; font-weight:800; letter-spacing:-.01em;}
+  .kpi .ksub{font-size:11.5px; color:var(--muted); margin-top:5px;}
+  .kpi .ksub.pos{color:var(--good);}
+  .kpi .ksub.neg{color:var(--danger);}
+
+  /* ---------- Panels ---------- */
+  .panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px 20px; margin-bottom:20px; box-shadow:var(--shadow);
+  }
+  .panel-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;}
+  .panel-head h3{font-size:15.5px; margin:0; font-weight:800;}
+  .panel-head .phint{font-size:12px; color:var(--muted); margin-top:2px;}
+  .seg{display:flex; background:#EFECE3; border-radius:8px; padding:3px; gap:2px;}
+  .seg button{border:none; background:transparent; padding:5px 12px; font-size:12px; font-weight:700; border-radius:6px; cursor:pointer; color:var(--muted); font-family:inherit;}
+  .seg button.active{background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.08);}
+
+  .chart-wrap{position:relative; width:100%;}
+  .grid-2{display:grid; grid-template-columns:1.3fr 1fr; gap:20px;}
+  .grid-2 > *{min-width:0;}
+  @media (max-width:980px){ .grid-2{grid-template-columns:1fr;} }
+
+  table{width:100%; border-collapse:collapse; font-size:12.8px;}
+  thead th{
+    text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted);
+    border-bottom:2px solid var(--line); padding:8px 10px; cursor:pointer; white-space:nowrap;
+  }
+  thead th:hover{color:var(--ink);}
+  tbody td{padding:9px 10px; border-bottom:1px solid #EEEBE0; white-space:nowrap;}
+  tfoot td{padding:9px 10px;}
+  tbody tr:hover{background:#FBFAF5;}
+  td.num, th.num{text-align:right; font-family:'JetBrains Mono',monospace; font-size:12.3px;}
+  .prodname{max-width:280px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; font-size:12.5px;}
+  .table-scroll{max-height:420px; overflow:auto; border:1px solid var(--line); border-radius:10px;}
+  .table-scroll thead th{position:sticky; top:0; background:#fff; z-index:2;}
+  .cm-pos{color:var(--good); font-weight:700;}
+  .cm-neg{color:var(--danger); font-weight:700;}
+
+  .legend-note{font-size:11.5px; color:var(--muted); margin-top:10px; display:flex; gap:16px; flex-wrap:wrap;}
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{
+    display:none; position:fixed; inset:0; background:rgba(19,32,25,.45); z-index:1000;
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .modal-backdrop.open{display:flex;}
+  .modal-card{
+    background:#fff; border-radius:16px; width:100%; max-width:700px; max-height:85vh; overflow:auto;
+    padding:22px 24px; box-shadow:0 20px 60px rgba(0,0,0,.25);
+  }
+  .modal-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;}
+  .modal-head h3{margin:0 0 3px; font-size:18px; font-weight:800;}
+  .modal-head .msub{font-size:12px; color:var(--muted);}
+  .modal-close{background:#F4F2EC; border:none; border-radius:8px; width:30px; height:30px; cursor:pointer; font-size:15px;}
+  .modal-kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px;}
+  .modal-kpis div{background:#FBFAF5; border:1px solid var(--line); border-radius:9px; padding:9px 10px;}
+  .modal-kpis .mklabel{font-size:9.5px; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:3px;}
+  .modal-kpis .mkval{font-size:13.5px; font-weight:800;}
+  @media (max-width:600px){ .modal-kpis{grid-template-columns:repeat(2,1fr);} }
+
+  .footnote{font-size:11.5px; color:var(--muted); line-height:1.6; margin-top:6px;}
+  .page{display:none;}
+  .page.active{display:block;}
+  ::-webkit-scrollbar{width:9px; height:9px;}
+  ::-webkit-scrollbar-thumb{background:#D3CFC0; border-radius:6px;}
+
+  .lr-table td:first-child, .lr-table th:first-child{position:sticky; left:0; background:#fff; z-index:1; min-width:250px;}
+  .lr-table thead th:first-child{z-index:3;}
+  .lr-table tr.lr-sec td{background:#F4F2EC; font-weight:800; font-size:11.5px; letter-spacing:.05em; text-transform:uppercase; color:var(--moss-dark);}
+  .lr-table tr.lr-sub td{font-weight:700; background:#FBFAF5;}
+  .lr-table tr.lr-res td{font-weight:800; background:#E8F0EC; border-top:2px solid var(--line);}
+  .lr-table tr.lr-res.neg td{background:#F7E6E2;}
+  .lr-table tr.lr-ratio td{color:var(--muted); font-size:12px;}
+  .lr-table td.child{padding-left:26px;}
+  .lr-table td.neg{color:var(--danger);}
+  .lr-table td.pcol{color:var(--muted); font-size:11.5px;}
+  .lr-table .mstart{border-left:2px solid #CFCABA;}
+  .lr-table th.mgrp{text-align:center; border-bottom:1px solid var(--line);}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="kicker">Retail &amp; Online Analytics</div>
+      <h1>Rashawl<br>Performance Hub</h1>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" data-page="penjualan"><span class="dot"></span> Penjualan</button>
+      <button class="nav-btn" data-page="income"><span class="dot"></span> Data Income</button>
+      <button class="nav-btn" data-page="kasbank"><span class="dot"></span> Kas &amp; Bank</button>
+      <button class="nav-btn" data-page="lr"><span class="dot"></span> Laba Rugi</button>
+    </nav>
+    <div style="padding:0 16px 14px;">
+      <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:#9EB2A8; font-weight:700; margin-bottom:8px;">Channel Penjualan</div>
+      <div class="chips" id="channelChips"></div>
+    </div>
+    <div class="sidebar-foot" id="sidebarFoot">Memuat data…</div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ================= PAGE: PENJUALAN ================= -->
+    <section class="page active" id="page-penjualan">
+      <div class="topbar">
+        <div>
+          <h2>Penjualan</h2>
+          <p>Qty, bruto, netto, gross profit (COGS per pcs bisa diisi di filter), dan contribution margin (netto − COGS − estimasi biaya MDR) dari data penjualan harian semua channel Rashawl — diacu berdasarkan <b>tanggal transaksi</b>.</p>
+        </div>
+      </div>
+
+      <div class="filterbar">
+        <div class="filter-group">
+          <div class="flabel">Rentang Tanggal (Tanggal Transaksi)</div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="date" class="textinput" id="dateFromInput">
+            <span style="color:var(--muted); font-size:12px;">s/d</span>
+            <input type="date" class="textinput" id="dateToInput">
+          </div>
+        </div>
+        <div class="filter-group">
+          <div class="flabel">Produk / SKU</div>
+          <div class="multiselect-wrap">
+            <button class="multiselect-btn" id="productMsBtn">Semua produk ▾</button>
+            <div class="multiselect-panel" id="productMsPanel"></div>
+          </div>
+        </div>
+        <div class="filter-group">
+          <div class="flabel">COGS / pcs (Rp)</div>
+          <input type="number" min="0" step="500" class="textinput" id="cogsInput" placeholder="belum diisi" style="width:140px;">
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Tren Penjualan &amp; Margin</h3>
+              <div class="phint">Netto, gross profit, dan contribution margin dari waktu ke waktu (tanggal transaksi)</div>
+            </div>
+            <div class="seg" id="granSeg">
+              <button data-g="day" class="active">Harian</button>
+              <button data-g="month">Bulanan</button>
+            </div>
+          </div>
+          <div class="chart-wrap" style="height:300px;"><canvas id="trendChart"></canvas></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Penjualan per Channel</h3>
+              <div class="phint">Kontribusi netto Store Rancakendal, Store PVJ, Online PVJ &amp; Online WhatsApp pada filter aktif</div>
+            </div>
+          </div>
+          <div class="chart-wrap" style="height:230px;"><canvas id="channelDonut"></canvas></div>
+          <div id="channelDonutLegend" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Penerimaan per Metode Pembayaran</h3>
+            <div class="phint">Total pembayaran diterima (netto) per metode bayar pada rentang tanggal &amp; channel aktif · tidak terpengaruh filter produk</div>
+          </div>
+          <div class="seg" id="payGranSeg">
+            <button data-g="total" class="active">Total</button>
+            <button data-g="month">Bulanan</button>
+          </div>
+        </div>
+        <div class="chart-wrap" style="height:320px;"><canvas id="payChart"></canvas></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Ringkasan per Channel</h3><div class="phint">Pada rentang tanggal &amp; produk aktif</div></div>
+          </div>
+          <div class="table-scroll" style="max-height:none;">
+            <table>
+              <thead><tr>
+                <th>#</th><th>Channel</th><th class="num">Transaksi</th><th class="num">Qty (Gross)</th><th class="num">Bruto (Gross)</th>
+                <th class="num">Voucher / Diskon</th>
+                <th class="num">Netto</th><th class="num">Gross Profit</th><th class="num">Contribution Margin</th><th class="num">CM %</th>
+              </tr></thead>
+              <tbody id="topCityBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Top 10 Produk</h3><div class="phint">Berdasarkan netto pada filter aktif · tidak termasuk "(Rincian item tidak tersedia)"</div></div>
+          </div>
+          <div class="table-scroll" style="max-height:none;">
+            <table>
+              <thead><tr>
+                <th>#</th><th>Produk</th><th class="num">Qty</th>
+                <th class="num">Netto</th><th class="num">Contribution Margin</th><th class="num">CM %</th>
+              </tr></thead>
+              <tbody id="topProductBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Breakdown per Produk / SKU</h3>
+            <div class="phint">Klik header kolom untuk mengurutkan</div>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table id="productTable">
+            <thead>
+              <tr>
+                <th data-k="product">Produk</th>
+                <th class="num" data-k="bundle_size">Isi/Paket</th>
+                <th class="num" data-k="qty_gross">Qty (Gross)</th>
+                <th class="num" data-k="bruto_gross">Bruto (Gross)</th>
+                <th class="num" data-k="retur_qty">Retur (Qty)</th>
+                <th class="num" data-k="retur_nominal">Retur (Rp)</th>
+                <th class="num" data-k="netto">Netto</th>
+                <th class="num" data-k="cogs">COGS</th>
+                <th class="num" data-k="gp">Gross Profit</th>
+                <th class="num" data-k="gpPct">GP %</th>
+                <th class="num" data-k="cm">Contribution Margin</th>
+                <th class="num" data-k="cmPct">CM %</th>
+              </tr>
+            </thead>
+            <tbody id="productTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="footnote">
+        Sumber: Google Drive › rashawl › 05 Penjualan Rashawl (sheet "Harian Semua Channel" &amp; "Detail Item 2026" pada 05_rashawl_sales_2026). Channel: Store Rancakendal (Jan–Nov), Store PVJ &amp; Online PVJ (Jan–Feb saja, file Mar–Des belum ada), Online WhatsApp (Jan–Nov) · Desember 2026 belum ada filenya ·
+        Netto = total pembayaran diterima per hari · Bruto (Gross) = Netto + Voucher/Diskon · tidak ada data retur pada file sumber (Retur = 0) ·
+        Rincian per produk diambil dari rekap item kasir (Jubelio POS). Online WhatsApp tidak punya rekap item, dan rekap item Store Rancakendal tidak lengkap (terutama Agu–Nov) — selisihnya dicatat sebagai "(Rincian item tidak tersedia)" supaya total per hari tetap sama persis dengan penjualan harian. Hari Rancakendal yang total rekap itemnya melebihi penjualan harian (kemungkinan tanggal tertukar di rekap kasir) seluruhnya dicatat tanpa rincian item ·
+        COGS = qty × COGS/pcs yang diisi di filter (HPP per pcs belum tersedia di file sumber, jadi default-nya kosong = Rp0) · Gross Profit = Netto − COGS ·
+        Contribution Margin = Gross Profit − estimasi biaya MDR (QRIS 0,7% · Debet BCA/Mandiri 0,15% · Kartu Kredit 2%; Cash &amp; Transfer 0%), dialokasikan proporsional ke tiap produk berdasarkan netto per hari.
+      </p>
+    </section>
+
+    <!-- ================= PAGE: DATA INCOME ================= -->
+    <section class="page" id="page-income">
+      <div class="topbar">
+        <div>
+          <h2>Data Income</h2>
+          <p>Ringkasan pendapatan (netto diterima) &amp; estimasi biaya MDR mesin EDC/QRIS per tanggal transaksi. Settlement = kas bersih yang masuk setelah potongan MDR.</p>
+        </div>
+      </div>
+
+      <div class="filterbar">
+        <div class="filter-group">
+          <div class="flabel">Rentang Tanggal (Tanggal Transaksi)</div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="date" class="textinput" id="dateFromIncomeInput">
+            <span style="color:var(--muted); font-size:12px;">s/d</span>
+            <input type="date" class="textinput" id="dateToIncomeInput">
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="incomeKpiGrid"></div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Tren Pendapatan vs Biaya</h3><div class="phint">Total Pendapatan, Total Biaya (MDR), dan Settlement (kas bersih) per bulan</div></div>
+          </div>
+          <div class="chart-wrap" style="height:300px;"><canvas id="incomeTrendChart"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Komposisi Biaya</h3><div class="phint">Kontribusi tiap komponen biaya (periode terpilih)</div></div>
+          </div>
+          <div class="chart-wrap" style="height:300px;"><canvas id="feeCompChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div><h3>Rincian Bulanan</h3></div></div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Bulan</th><th class="num">Total Pendapatan</th><th class="num">Total Biaya</th>
+                <th class="num">Settlement</th><th class="num">MDR QRIS</th><th class="num">MDR Debet</th>
+                <th class="num">MDR Kartu Kredit</th><th class="num">Ongkir Ditagihkan</th><th class="num">Jml Transaksi</th>
+              </tr>
+            </thead>
+            <tbody id="incomeTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="footnote">
+        Total Pendapatan = netto (total pembayaran diterima) dari sheet "Harian Semua Channel". Total Biaya = <b>estimasi</b> biaya MDR dari nominal per metode bayar: QRIS × 0,7%, Debet BCA &amp; Debet Mandiri × 0,15%, Kartu Kredit × 2% (Cash &amp; Transfer tanpa biaya) — tarif sama dengan sheet Data Bulanan di 03_rashawl_sales_report, bukan dari mutasi rekening. Settlement = Total Pendapatan + Total Biaya. Ongkir Ditagihkan (Online WhatsApp) adalah titipan ongkir pelanggan, tidak termasuk pendapatan.
+      </p>
+    </section>
+
+    <!-- ================= PAGE: KAS & BANK ================= -->
+    <section class="page" id="page-kasbank">
+      <div class="topbar">
+        <div>
+          <h2>Kas &amp; Bank</h2>
+          <p>Ringkasan mutasi kas &amp; rekening bank Rashawl dari Buku Kas &amp; Bank (02_cash&amp;bank_rashawl) — saldo dihitung sebagai saldo akhir hari (end-of-day) per akun.</p>
+        </div>
+      </div>
+
+      <div class="filterbar">
+        <div class="filter-group">
+          <div class="flabel">Rentang Tanggal</div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="date" class="textinput" id="dateFromKasInput">
+            <span style="color:var(--muted); font-size:12px;">s/d</span>
+            <input type="date" class="textinput" id="dateToKasInput">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Saldo Awal, Mutasi &amp; Saldo Akhir per Akun</h3>
+            <div class="phint">Saldo Awal = saldo akhir hari sebelum tanggal "dari" · Saldo Akhir = saldo akhir hari pada tanggal "sampai" · Update Data Terakhir = tanggal transaksi terakhir yang tercatat di akun tsb (tidak terpengaruh filter tanggal)</div>
+          </div>
+        </div>
+        <div class="table-scroll" style="max-height:none;">
+          <table>
+            <thead><tr>
+              <th>Akun</th><th class="num">Saldo Awal</th><th class="num">Debit</th>
+              <th class="num">Kredit</th><th class="num">Saldo Akhir</th><th class="num">Update Data Terakhir</th>
+            </tr></thead>
+            <tbody id="kasTableBody"></tbody>
+            <tfoot id="kasTableFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Debit &amp; Kredit</h3>
+            <div class="phint">Total mutasi seluruh akun per bulan, pada rentang tanggal terpilih</div>
+          </div>
+        </div>
+        <div class="chart-wrap" style="height:300px;"><canvas id="kasDebitKreditChart"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Saldo Akhir per Bulan</h3>
+            <div class="phint">Saldo akhir bulan (end of month) tiap akun, pada rentang tanggal terpilih</div>
+          </div>
+        </div>
+        <div class="chart-wrap" style="height:320px;"><canvas id="kasSaldoBulanChart"></canvas></div>
+      </div>
+
+      <p class="footnote" id="kasFootnote"></p>
+    </section>
+
+
+    <!-- ================= PAGE: LABA RUGI ================= -->
+    <section class="page" id="page-lr">
+      <div class="topbar">
+        <div>
+          <h2>Laba Rugi</h2>
+          <p>Laporan laba rugi bulanan dari finance report Rashawl (04_finance_report_rashawl, sheet Laba Rugi — basis jurnal akuntansi): pendapatan, HPP, biaya marketing/operasional/administrasi, hingga laba bersih. Data tersedia Jan–Sep 2026.</p>
+        </div>
+      </div>
+
+      <div class="filterbar">
+        <div class="filter-group">
+          <div class="flabel">Bulan Ditampilkan</div>
+          <div class="chips" id="lrMonthChips"></div>
+        </div>
+        <div class="filter-group" style="display:none">
+          <div class="chips" id="lrHiddenToggle"></div>
+        </div>
+        <div class="filter-group">
+          <div class="flabel">% Bruto per Bulan</div>
+          <div class="chips" id="lrPctToggle"></div>
+        </div>
+        <div class="filter-group">
+          <div class="flabel">Sub Akun</div>
+          <div class="chips" id="lrSubToggle"></div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="lrKpiGrid"></div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head"><div><h3>Pendapatan &amp; Laba per Bulan</h3><div class="phint">Nominal per bulan dari laporan laba rugi</div></div></div>
+          <div class="chart-wrap" style="height:300px;"><canvas id="lrTrendChart"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Margin per Bulan</h3><div class="phint">Gross margin, operating margin, dan net margin terhadap pendapatan</div></div></div>
+          <div class="chart-wrap" style="height:300px;"><canvas id="lrMarginChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div><h3>Laporan Laba Rugi</h3><div class="phint">Angka negatif dalam kurung = pengurang / biaya · sub akun disembunyikan secara default (aktifkan lewat filter Sub Akun) · akun bernilai nol pada bulan tampil selalu disembunyikan</div></div></div>
+        <div class="table-scroll" style="max-height:none;">
+          <table class="lr-table" id="lrTable">
+            <thead id="lrTableHead"></thead>
+            <tbody id="lrTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+
+      <div class="panel" id="lrCostPanel">
+        <div class="panel-head">
+          <div>
+            <h3>Rasio Biaya Variabel vs Biaya Tetap terhadap Bruto</h3>
+            <div class="phint">Cakupan: biaya operasional (HPP, Marketing, Operasional, Adum). Diskon &amp; Retur diperlakukan sebagai pengurang pendapatan, Biaya Lain (non-operasional) tidak diklasifikasi. Klasifikasi adalah penilaian saya dan bisa diubah per akun di tabel rincian.</div>
+          </div>
+          <div class="chips" id="lrClassReset"></div>
+        </div>
+        <div class="kpi-grid" id="lrCostKpi"></div>
+        <div class="grid-2">
+          <div>
+            <div class="table-scroll" style="max-height:none;">
+              <table class="lr-table" id="lrCostTable"><thead id="lrCostHead"></thead><tbody id="lrCostBody"></tbody></table>
+            </div>
+          </div>
+          <div>
+            <div class="chart-wrap" style="height:320px;"><canvas id="lrCostChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Rincian Akun: Biaya Variabel vs Biaya Tetap</h3>
+            <div class="phint">Akun yang bernilai pada bulan yang tampil, dirinci per bulan, beserta alasan klasifikasinya. Ubah kolom Klasifikasi untuk menghitung ulang semua rasio di atas.</div>
+          </div>
+        </div>
+        <div class="table-scroll" style="max-height:none;">
+          <table class="lr-table" id="lrClassTable">
+            <thead id="lrClassHead"></thead>
+            <tbody id="lrClassBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="footnote" id="lrFootnote"></p>
+    </section>
+
+  </main>
+</div>
+
+<script id="dashboard-data" type="application/json">__SALES__</script>
+<script id="kasbank-data" type="application/json">__KAS__</script>
+<script id="lr-data" type="application/json">__LR__</script>
+<script>
+(function(){
+"use strict";
+const RAW_DATA = JSON.parse(document.getElementById('dashboard-data').textContent);
+let COGS = 0; // Rp per pcs, diisi lewat filter "COGS / pcs"
+
+/* ================= Expand compact column-oriented tables ================= */
+function fromCompact(compact){
+  const {cols, rows} = compact;
+  return rows.map(r=>{
+    const o = {};
+    cols.forEach((c,i)=>o[c]=r[i]);
+    return o;
+  });
+}
+const DATA = {
+  meta: RAW_DATA.meta,
+  product: fromCompact(RAW_DATA.product),
+  product_daily: fromCompact(RAW_DATA.product_daily),
+  pay_daily: fromCompact(RAW_DATA.pay_daily),
+  income_daily: fromCompact(RAW_DATA.income_daily),
+};
+/* COGS, Gross Profit & Contribution Margin dihitung ulang dari COGS/pcs yang diisi */
+function applyCogs(){
+  DATA.product_daily.forEach(r=>{ r.cogs = r.qty*COGS; r.gp = r.netto - r.cogs; r.cm = r.gp + r.fee; });
+}
+applyCogs();
+
+const RAW_KASBANK = JSON.parse(document.getElementById('kasbank-data').textContent);
+const KASBANK = {
+  meta: RAW_KASBANK.meta,
+  account_daily: fromCompact(RAW_KASBANK.account_daily),
+};
+
+const RAW_LR = JSON.parse(document.getElementById('lr-data').textContent);
+
+
+/* ================= Utility: formatting ================= */
+const MONTH_NAMES = {'01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'Mei','06':'Jun','07':'Jul','08':'Agu','09':'Sep','10':'Okt','11':'Nov','12':'Des'};
+function monthLabel(m){ if(!m || m==='unknown') return 'Tidak diketahui'; const [y,mm]=m.split('-'); return MONTH_NAMES[mm]+' '+y; }
+function dateLabel(d){ if(!d || d==='unknown') return '-'; const [y,m,dd]=d.split('-'); return `${dd} ${MONTH_NAMES[m]} ${y}`; }
+function fmtRp(n){
+  n = Number(n)||0;
+  const sign = n<0 ? '-' : '';
+  const abs = Math.abs(n);
+  if(abs>=1e9) return sign+'Rp'+(abs/1e9).toLocaleString('id-ID',{maximumFractionDigits:2})+' M';
+  if(abs>=1e6) return sign+'Rp'+(abs/1e6).toLocaleString('id-ID',{maximumFractionDigits:2})+' Jt';
+  if(abs>=1e3) return sign+'Rp'+(abs/1e3).toLocaleString('id-ID',{maximumFractionDigits:1})+' rb';
+  return sign+'Rp'+abs.toLocaleString('id-ID');
+}
+function fmtRpFull(n){ n=Number(n)||0; return (n<0?'-Rp':'Rp')+Math.round(Math.abs(n)).toLocaleString('id-ID'); }
+function fmtNum(n){ n=Number(n)||0; return Math.round(n).toLocaleString('id-ID'); }
+function pct(a,b){ if(!b) return 0; return (a/b)*100; }
+function fmtPct(p){ return (Number(p)||0).toLocaleString('id-ID',{maximumFractionDigits:1})+'%'; }
+function escAttr(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;'); }
+
+/* ================= Global filter state ================= */
+const DATE_MIN = DATA.meta.date_min;
+const DATE_MAX = DATA.meta.date_max;
+const ALL_PRODUCTS = Array.from(new Set(DATA.product.map(r=>r.product))).sort();
+let selectedProducts = new Set(ALL_PRODUCTS);
+let dateFrom = DATE_MIN, dateTo = DATE_MAX;
+let dateFromIncome = DATE_MIN, dateToIncome = DATE_MAX;
+let granularity = 'day';
+let selectedChannel = 'all'; // 'all' | salah satu channel
+const CHANNELS = DATA.meta.channels; // ['Store Rancakendal','Store PVJ','Online PVJ','Online WhatsApp']
+const CH_COLORS = {'Store Rancakendal':'#1F5E4D','Store PVJ':'#C68A2E','Online PVJ':'#3E6E8E','Online WhatsApp':'#B4552F'};
+
+document.getElementById('sidebarFoot').textContent =
+  `Periode data: ${dateLabel(DATE_MIN)} – ${dateLabel(DATE_MAX)} · ${fmtNum(DATA.meta.n_orders)} transaksi · ${DATA.meta.n_products} produk · ${CHANNELS.length} channel`;
+
+/* ================= Channel filter (global, applies to all pages) ================= */
+function initChannelFilter(){
+  const wrap = document.getElementById('channelChips');
+  if(!wrap) return;
+  const opts = [{v:'all', l:'Semua Channel'}, ...CHANNELS.map(c=>({v:c, l:c}))];
+  wrap.innerHTML = '';
+  opts.forEach(o=>{
+    const chip = document.createElement('div');
+    chip.className = 'chip small' + (selectedChannel===o.v ? ' active' : '');
+    chip.textContent = o.l;
+    chip.onclick = () => {
+      selectedChannel = o.v;
+      wrap.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      render(); renderIncome();
+    };
+    wrap.appendChild(chip);
+  });
+}
+function channelMatch(rowChannel){
+  return selectedChannel === 'all' || rowChannel === selectedChannel;
+}
+
+/* ================= Navigation ================= */
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-'+btn.dataset.page).classList.add('active');
+  });
+});
+/* ================= Date range filters ================= */
+function initDateInputs(fromEl, toEl, initFrom, initTo, onChange){
+  fromEl.min = DATE_MIN; fromEl.max = DATE_MAX; fromEl.value = initFrom;
+  toEl.min = DATE_MIN; toEl.max = DATE_MAX; toEl.value = initTo;
+  fromEl.addEventListener('change', ()=>{
+    let f = fromEl.value || DATE_MIN;
+    let t = toEl.value || DATE_MAX;
+    if(f > t){ t = f; toEl.value = t; }
+    onChange(f, t);
+  });
+  toEl.addEventListener('change', ()=>{
+    let f = fromEl.value || DATE_MIN;
+    let t = toEl.value || DATE_MAX;
+    if(t < f){ f = t; fromEl.value = f; }
+    onChange(f, t);
+  });
+}
+initDateInputs(
+  document.getElementById('dateFromInput'), document.getElementById('dateToInput'),
+  dateFrom, dateTo,
+  (f,t)=>{ dateFrom=f; dateTo=t; render(); }
+);
+initDateInputs(
+  document.getElementById('dateFromIncomeInput'), document.getElementById('dateToIncomeInput'),
+  dateFromIncome, dateToIncome,
+  (f,t)=>{ dateFromIncome=f; dateToIncome=t; renderIncome(); }
+);
+
+/* ================= Product multiselect ================= */
+const msPanel = document.getElementById('productMsPanel');
+const msBtn = document.getElementById('productMsBtn');
+function buildProductPanel(){
+  msPanel.innerHTML = '';
+  const actions = document.createElement('div'); actions.className='ms-actions';
+  const allL = document.createElement('button'); allL.className='linklike'; allL.textContent='Pilih semua';
+  allL.onclick=()=>{ ALL_PRODUCTS.forEach(p=>selectedProducts.add(p)); buildProductPanel(); render(); };
+  const noneL = document.createElement('button'); noneL.className='linklike'; noneL.textContent='Kosongkan';
+  noneL.onclick=()=>{ selectedProducts.clear(); buildProductPanel(); render(); };
+  actions.appendChild(allL); actions.appendChild(noneL);
+  msPanel.appendChild(actions);
+  ALL_PRODUCTS.forEach(p=>{
+    const row = document.createElement('label'); row.className='ms-row';
+    const cb = document.createElement('input'); cb.type='checkbox'; cb.checked = selectedProducts.has(p);
+    cb.onchange=()=>{ if(cb.checked) selectedProducts.add(p); else selectedProducts.delete(p); updateMsBtn(); render(); };
+    const span = document.createElement('span'); span.textContent = p.length>44 ? p.slice(0,44)+'…' : p;
+    row.appendChild(cb); row.appendChild(span);
+    msPanel.appendChild(row);
+  });
+  updateMsBtn();
+}
+function updateMsBtn(){
+  const n = selectedProducts.size;
+  msBtn.textContent = (n===ALL_PRODUCTS.length ? `Semua produk (${n})` : `${n} produk dipilih`) + ' ▾';
+}
+msBtn.addEventListener('click', (e)=>{ e.stopPropagation(); msPanel.classList.toggle('open'); });
+document.addEventListener('click', (e)=>{ if(!msPanel.contains(e.target) && e.target!==msBtn) msPanel.classList.remove('open'); });
+
+/* ================= Data helpers ================= */
+function sumRows(rows, keys){
+  const out = {}; keys.forEach(k=>out[k]=0);
+  rows.forEach(r=>keys.forEach(k=>out[k]+= (Number(r[k])||0)));
+  return out;
+}
+function inRange(d, from, to){ return d && d!=='unknown' && d>=from && d<=to; }
+function filteredProductDaily(){
+  return DATA.product_daily.filter(r=> inRange(r.date, dateFrom, dateTo) && selectedProducts.has(r.product) && channelMatch(r.channel));
+}
+function filteredPayDaily(){
+  return DATA.pay_daily.filter(r=> inRange(r.date, dateFrom, dateTo) && channelMatch(r.channel));
+}
+function filteredIncomeDaily(){
+  return DATA.income_daily.filter(r=> inRange(r.date, dateFromIncome, dateToIncome) && channelMatch(r.channel));
+}
+
+/* ================= KPI rendering (Penjualan) ================= */
+const KPI_KEYS = ['qty','bruto','netto','cogs','gp','cm','qty_gross','bruto_gross','retur_qty','retur_nominal'];
+function renderKpis(){
+  const rows = filteredProductDaily();
+  const t = sumRows(rows, KPI_KEYS);
+  const gpPct = pct(t.gp, t.netto), cmPct = pct(t.cm, t.netto);
+  const returPct = pct(t.retur_nominal, t.bruto_gross);
+  const cards = [
+    {label:'Qty Terjual (Gross)', val:fmtNum(t.qty_gross)+' pcs', color:'var(--sky)'},
+    {label:'Bruto (Gross)', val:fmtRp(t.bruto_gross), color:'var(--muted)'},
+    {label:'Voucher / Diskon', val:fmtRp(t.bruto_gross-t.netto), sub:`${fmtPct(pct(t.bruto_gross-t.netto, t.bruto_gross))} dari bruto`, color:'var(--danger)'},
+    {label:'Netto (diterima)', val:fmtRp(t.netto), color:'var(--moss)'},
+    {label: COGS ? `COGS (Rp${fmtNum(COGS)}/pcs)` : 'COGS (belum diisi)', val:fmtRp(t.cogs), sub: COGS ? undefined : 'isi COGS/pcs di filter', color:'var(--clay)'},
+    {label:'Gross Profit', val:fmtRp(t.gp), sub:`${fmtPct(gpPct)} dari netto`, color:'var(--gold)', pos:t.gp>=0},
+    {label:'Contribution Margin', val:fmtRp(t.cm), sub:`${fmtPct(cmPct)} dari netto`, color: t.cm>=0?'var(--good)':'var(--danger)', pos:t.cm>=0},
+  ];
+  const grid = document.getElementById('kpiGrid');
+  grid.innerHTML='';
+  cards.forEach(c=>{
+    const div = document.createElement('div'); div.className='kpi';
+    div.innerHTML = `<div class="bar" style="background:${c.color}"></div>
+      <div class="klabel">${c.label}</div>
+      <div class="kval">${c.val}</div>
+      ${c.sub? `<div class="ksub ${c.pos===undefined?'':(c.pos?'pos':'neg')}">${c.sub}</div>`:''}`;
+    grid.appendChild(div);
+  });
+}
+
+/* ================= Trend chart ================= */
+let trendChart = null;
+function renderTrendChart(){
+  const ctx = document.getElementById('trendChart');
+  const rows = filteredProductDaily();
+  let labels, netto, gp, cm;
+  if(granularity==='day'){
+    const byDate = {};
+    rows.forEach(r=>{ if(!byDate[r.date]) byDate[r.date]={netto:0,gp:0,cm:0}; byDate[r.date].netto+=r.netto; byDate[r.date].gp+=r.gp; byDate[r.date].cm+=r.cm; });
+    const dates = Object.keys(byDate).sort();
+    labels = dates.map(d=>d.slice(5));
+    netto = dates.map(d=>byDate[d].netto); gp = dates.map(d=>byDate[d].gp); cm = dates.map(d=>byDate[d].cm);
+  } else {
+    const byM = {};
+    rows.forEach(r=>{ const m=r.date.slice(0,7); if(!byM[m]) byM[m]={netto:0,gp:0,cm:0}; byM[m].netto+=r.netto; byM[m].gp+=r.gp; byM[m].cm+=r.cm; });
+    const months = Object.keys(byM).sort();
+    labels = months.map(monthLabel);
+    netto = months.map(m=>byM[m].netto); gp = months.map(m=>byM[m].gp); cm = months.map(m=>byM[m].cm);
+  }
+  const cfg = {
+    type:'line',
+    data:{ labels, datasets:[
+      {label:'Netto', data:netto, borderColor:'#1F5E4D', backgroundColor:'rgba(31,94,77,.08)', tension:.3, fill:true, pointRadius: labels.length>40?0:3},
+      {label:'Gross Profit', data:gp, borderColor:'#C68A2E', backgroundColor:'rgba(198,138,46,.06)', tension:.3, fill:true, pointRadius: labels.length>40?0:3},
+      {label:'Contribution Margin', data:cm, borderColor:'#3E6E8E', backgroundColor:'rgba(62,110,142,.08)', tension:.3, fill:true, pointRadius: labels.length>40?0:3},
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      plugins:{ legend:{position:'top', labels:{boxWidth:10, font:{size:11}}}, tooltip:{callbacks:{ label:(c)=>` ${c.dataset.label}: ${fmtRpFull(c.parsed.y)}` }} },
+      scales:{ y:{ ticks:{ callback:(v)=>fmtRp(v), font:{size:10.5} }, grid:{color:'#EEEBE0'} }, x:{ ticks:{ font:{size:10.5}, maxRotation:0, autoSkip:true, maxTicksLimit:14 }, grid:{display:false} } }
+    }
+  };
+  if(trendChart){ trendChart.data=cfg.data; trendChart.update(); } else { trendChart = new Chart(ctx, cfg); }
+}
+document.getElementById('granSeg').addEventListener('click',(e)=>{
+  if(e.target.tagName!=='BUTTON') return;
+  granularity = e.target.dataset.g;
+  document.querySelectorAll('#granSeg button').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');
+  renderTrendChart();
+});
+
+/* ================= Product table ================= */
+let sortKey='netto', sortDir=-1;
+function buildProductRows(){
+  const rows = filteredProductDaily();
+  const byP = {};
+  rows.forEach(r=>{
+    if(!byP[r.product]) byP[r.product]={product:r.product, qty:0,bruto:0,netto:0,cogs:0,gp:0,cm:0,qty_gross:0,bruto_gross:0,retur_qty:0,retur_nominal:0};
+    const t=byP[r.product];
+    t.qty+=r.qty; t.bruto+=r.bruto; t.netto+=r.netto; t.cogs+=r.cogs; t.gp+=r.gp; t.cm+=r.cm;
+    t.qty_gross+=r.qty_gross; t.bruto_gross+=r.bruto_gross; t.retur_qty+=r.retur_qty; t.retur_nominal+=r.retur_nominal;
+  });
+  const arr = Object.values(byP);
+  arr.forEach(t=>{
+    t.gpPct=pct(t.gp,t.netto); t.cmPct=pct(t.cm,t.netto);
+    const pInfo = DATA.product.find(p=>p.product===t.product);
+    t.bundle_size = pInfo ? pInfo.bundle_size : 1;
+  });
+  return arr;
+}
+function renderProductTable(){
+  const arr = buildProductRows();
+  arr.sort((a,b)=> (a[sortKey]-b[sortKey])*sortDir );
+  const tbody = document.getElementById('productTableBody');
+  tbody.innerHTML='';
+  arr.forEach(t=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="prodname" title="${escAttr(t.product)}">${t.product}</td>
+      <td class="num">${t.bundle_size>1? t.bundle_size+' pcs' : '-'}</td>
+      <td class="num">${fmtNum(t.qty_gross)}</td>
+      <td class="num">${fmtRpFull(t.bruto_gross)}</td>
+      <td class="num">${t.retur_qty>0? fmtNum(t.retur_qty) : '-'}</td>
+      <td class="num">${t.retur_nominal>0? fmtRpFull(t.retur_nominal) : '-'}</td>
+      <td class="num">${fmtRpFull(t.netto)}</td>
+      <td class="num">${fmtRpFull(t.cogs)}</td>
+      <td class="num">${fmtRpFull(t.gp)}</td>
+      <td class="num">${fmtPct(t.gpPct)}</td>
+      <td class="num ${t.cm>=0?'cm-pos':'cm-neg'}">${fmtRpFull(t.cm)}</td>
+      <td class="num ${t.cm>=0?'cm-pos':'cm-neg'}">${fmtPct(t.cmPct)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+document.querySelectorAll('#productTable thead th').forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const k = th.dataset.k;
+    if(sortKey===k) sortDir*=-1; else { sortKey=k; sortDir=-1; }
+    renderProductTable();
+  });
+});
+
+/* ================= Ringkasan per Channel (menggantikan Top 10 Kota) ================= */
+function renderTopCityTable(){
+  const rows = filteredProductDaily();
+  const byC = {};
+  CHANNELS.forEach(c=>{ byC[c]={channel:c, qty:0,bruto:0,netto:0,gp:0,cm:0,trx:0}; });
+  rows.forEach(r=>{ const t=byC[r.channel]; if(!t) return; t.qty+=r.qty_gross; t.bruto+=r.bruto_gross; t.netto+=r.netto; t.gp+=r.gp; t.cm+=r.cm; });
+  filteredPayDaily().forEach(r=>{ if(byC[r.channel]) byC[r.channel].trx+=r.n_trx; });
+  const arr = Object.values(byC).filter(c=>channelMatch(c.channel)).sort((a,b)=>b.netto-a.netto);
+  const tbody = document.getElementById('topCityBody');
+  tbody.innerHTML='';
+  arr.forEach((c,i)=>{
+    const cmPctC = pct(c.cm, c.netto), disc = c.bruto-c.netto;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="num">${i+1}</td><td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${CH_COLORS[c.channel]};margin-right:7px;"></span>${c.channel}</td>
+      <td class="num">${fmtNum(c.trx)}</td><td class="num">${fmtNum(c.qty)}</td>
+      <td class="num">${fmtRpFull(c.bruto)}</td>
+      <td class="num">${disc>0.5? fmtRpFull(disc) : '-'}</td>
+      <td class="num">${fmtRpFull(c.netto)}</td>
+      <td class="num">${fmtRpFull(c.gp)}</td>
+      <td class="num ${c.cm>=0?'cm-pos':'cm-neg'}">${fmtRpFull(c.cm)}</td>
+      <td class="num ${c.cm>=0?'cm-pos':'cm-neg'}">${fmtPct(cmPctC)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ================= Metode pembayaran (bar hitam soft) ================= */
+const PAY_KEYS = [['cash','Cash'],['qris','QRIS'],['debet_bca','Debet BCA'],['debet_mandiri','Debet Mandiri'],['kredit','Kartu Kredit'],['transfer','Transfer']];
+const SOFT_SHADES = ['#2B2B2B','#4A4A4A','#696969','#888888','#A7A7A7','#C6C6C6'];
+let payChart = null, payGran = 'total';
+function renderPayChart(){
+  const rows = filteredPayDaily();
+  let cfg;
+  if(payGran==='total'){
+    const tot = PAY_KEYS.map(([k])=>rows.reduce((s,r)=>s+r[k],0));
+    const all = tot.reduce((a,b)=>a+b,0)||1;
+    cfg = { type:'bar', data:{ labels:PAY_KEYS.map(x=>x[1]), datasets:[{label:'Diterima', data:tot, backgroundColor:'#2B2B2B', borderRadius:4}] },
+      options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` ${fmtRpFull(c.parsed.x)} (${fmtPct(c.parsed.x/all*100)})`}} },
+        scales:{ x:{ticks:{callback:v=>fmtRp(v), font:{size:10.5}}, grid:{color:'#EEEBE0'}}, y:{ticks:{font:{size:11.5}}, grid:{display:false}} } } };
+  } else {
+    const byM = {};
+    rows.forEach(r=>{ const m=r.date.slice(0,7); const t=byM[m]=byM[m]||{}; PAY_KEYS.forEach(([k])=>t[k]=(t[k]||0)+r[k]); });
+    const months = Object.keys(byM).sort();
+    cfg = { type:'bar', data:{ labels:months.map(monthLabel), datasets: PAY_KEYS.map(([k,l],i)=>({label:l, data:months.map(m=>byM[m][k]), backgroundColor:SOFT_SHADES[i], stack:'p'})) },
+      options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+        plugins:{ legend:{position:'top', labels:{boxWidth:10, font:{size:11}}}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtRpFull(c.parsed.y)}`}} },
+        scales:{ y:{stacked:true, ticks:{callback:v=>fmtRp(v), font:{size:10.5}}, grid:{color:'#EEEBE0'}}, x:{stacked:true, ticks:{font:{size:10.5}}, grid:{display:false}} } } };
+  }
+  if(payChart){ payChart.destroy(); }
+  payChart = new Chart(document.getElementById('payChart'), cfg);
+}
+document.getElementById('payGranSeg').addEventListener('click',(e)=>{
+  if(e.target.tagName!=='BUTTON') return;
+  payGran = e.target.dataset.g;
+  document.querySelectorAll('#payGranSeg button').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');
+  renderPayChart();
+});
+document.getElementById('cogsInput').addEventListener('input',(e)=>{
+  COGS = Math.max(0, Number(e.target.value)||0);
+  applyCogs(); render();
+});
+
+function renderTopProductTable(){
+  const arr = buildProductRows().filter(t=>t.product!=='(Rincian item tidak tersedia)').sort((a,b)=>b.netto-a.netto).slice(0,10);
+  const tbody = document.getElementById('topProductBody');
+  tbody.innerHTML='';
+  arr.forEach((t,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="num">${i+1}</td><td class="prodname" title="${escAttr(t.product)}">${t.product}</td>
+      <td class="num">${fmtNum(t.qty)}</td><td class="num">${fmtRpFull(t.netto)}</td>
+      <td class="num ${t.cm>=0?'cm-pos':'cm-neg'}">${fmtRpFull(t.cm)}</td>
+      <td class="num ${t.cm>=0?'cm-pos':'cm-neg'}">${fmtPct(t.cmPct)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+let channelDonut = null;
+function renderChannelDonut(){
+  const rows = filteredProductDaily();
+  const byChannel = {};
+  rows.forEach(r=>{ byChannel[r.channel] = (byChannel[r.channel]||0) + r.netto; });
+  const labels = Object.keys(byChannel);
+  const values = labels.map(l=>byChannel[l]);
+  const total = values.reduce((a,b)=>a+b,0) || 1;
+  const palette = labels.map(l=>CH_COLORS[l] || '#6B7268');
+
+  const ctx = document.getElementById('channelDonut');
+  const cfg = {
+    type:'doughnut',
+    data:{ labels, datasets:[{ data:values, backgroundColor:palette, borderWidth:2, borderColor:'#fff' }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ display:false },
+        tooltip:{ callbacks:{ label:(c)=>{ const p=pct(c.parsed,total); return ` ${c.label}: ${fmtRpFull(c.parsed)} (${fmtPct(p)})`; } } }
+      }
+    }
+  };
+  if(channelDonut){ channelDonut.data=cfg.data; channelDonut.update(); } else { channelDonut = new Chart(ctx, cfg); }
+
+  const legend = document.getElementById('channelDonutLegend');
+  legend.innerHTML = labels.map((l,i)=>{
+    const p = pct(values[i], total);
+    return `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 2px; font-size:12.5px; border-bottom:1px solid #EEEBE0;">
+      <span style="display:flex; align-items:center; gap:7px;"><span style="width:9px;height:9px;border-radius:50%;background:${palette[i]};display:inline-block;"></span>${l}</span>
+      <span style="font-weight:700;">${fmtRpFull(values[i])} <span style="color:var(--muted); font-weight:600;">(${fmtPct(p)})</span></span>
+    </div>`;
+  }).join('');
+}
+
+/* ================= Income page ================= */
+function renderIncomeKpis(){
+  const rows = filteredIncomeDaily();
+  const t = sumRows(rows, ['total_pendapatan','total_biaya','settlement','mdr_qris','mdr_debet','mdr_kredit','ongkir']);
+  const cards = [
+    {label:'Total Pendapatan', val:fmtRp(t.total_pendapatan), color:'var(--moss)'},
+    {label:'Total Biaya', val:fmtRp(t.total_biaya), color:'var(--danger)'},
+    {label:'Settlement', val:fmtRp(t.settlement), color:'var(--sky)'},
+    {label:'MDR QRIS (0,7%)', val:fmtRp(t.mdr_qris), color:'var(--clay)'},
+    {label:'MDR Debet (0,15%)', val:fmtRp(t.mdr_debet), color:'var(--gold)'},
+    {label:'MDR Kartu Kredit (2%)', val:fmtRp(t.mdr_kredit), color:'#7C4DFF'},
+    {label:'Ongkir Ditagihkan', val:fmtRp(t.ongkir), color:'var(--muted)'},
+  ];
+  const grid = document.getElementById('incomeKpiGrid');
+  grid.innerHTML='';
+  cards.forEach(c=>{
+    const div = document.createElement('div'); div.className='kpi';
+    div.innerHTML = `<div class="bar" style="background:${c.color}"></div><div class="klabel">${c.label}</div><div class="kval">${c.val}</div>`;
+    grid.appendChild(div);
+  });
+}
+function groupIncomeByMonth(rows){
+  const byM = {};
+  rows.forEach(r=>{
+    const m = r.date.slice(0,7);
+    if(!byM[m]) byM[m]={month:m, total_pendapatan:0,total_biaya:0,settlement:0,mdr_qris:0,mdr_debet:0,mdr_kredit:0,ongkir:0,n_orders:0};
+    const t=byM[m];
+    t.total_pendapatan+=r.total_pendapatan; t.total_biaya+=r.total_biaya; t.settlement+=r.settlement;
+    t.mdr_qris+=r.mdr_qris; t.mdr_debet+=r.mdr_debet; t.mdr_kredit+=r.mdr_kredit;
+    t.ongkir+=r.ongkir; t.n_orders+=r.n_orders;
+  });
+  return Object.values(byM).sort((a,b)=>a.month.localeCompare(b.month));
+}
+let incomeTrendChart=null, feeCompChart=null;
+function renderIncomeCharts(){
+  const monthlyRows = groupIncomeByMonth(filteredIncomeDaily());
+  const labels = monthlyRows.map(r=>monthLabel(r.month));
+  const pend = monthlyRows.map(r=>r.total_pendapatan), biaya = monthlyRows.map(r=>Math.abs(r.total_biaya)), settle=monthlyRows.map(r=>r.settlement);
+  const ctx1 = document.getElementById('incomeTrendChart');
+  const cfg1 = {
+    type:'bar',
+    data:{ labels, datasets:[
+      {label:'Total Pendapatan', data:pend, backgroundColor:'#2B2B2B', borderRadius:4},
+      {label:'Total Biaya (MDR)', data:biaya, backgroundColor:'#9A9A9A', borderRadius:4},
+      {type:'line', label:'Settlement', data:settle, borderColor:'#C68A2E', backgroundColor:'#C68A2E', tension:.3},
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:'top', labels:{boxWidth:10,font:{size:11}}}, tooltip:{callbacks:{label:(c)=>` ${c.dataset.label}: ${fmtRpFull(c.parsed.y)}`}}},
+      scales:{ y:{ticks:{callback:(v)=>fmtRp(v), font:{size:10.5}}, grid:{color:'#EEEBE0'}}, x:{ticks:{font:{size:10.5}}, grid:{display:false}} }
+    }
+  };
+  if(incomeTrendChart){ incomeTrendChart.data=cfg1.data; incomeTrendChart.update(); } else { incomeTrendChart=new Chart(ctx1, cfg1); }
+
+  const t = sumRows(filteredIncomeDaily(), ['mdr_qris','mdr_debet','mdr_kredit']);
+  const feeLabels=['MDR QRIS (0,7%)','MDR Debet BCA/Mandiri (0,15%)','MDR Kartu Kredit (2%)'];
+  const feeVals=[t.mdr_qris,t.mdr_debet,t.mdr_kredit].map(v=>Math.abs(v));
+  const ctx2 = document.getElementById('feeCompChart');
+  const cfg2 = { type:'doughnut', data:{ labels:feeLabels, datasets:[{ data:feeVals, backgroundColor:['#1F5E4D','#C68A2E','#3E6E8E','#B4552F','#8E24AA'] }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right', labels:{boxWidth:10,font:{size:11}}}, tooltip:{callbacks:{label:(c)=>` ${c.label}: ${fmtRpFull(c.raw)}`}}} } };
+  if(feeCompChart){ feeCompChart.data=cfg2.data; feeCompChart.update(); } else { feeCompChart=new Chart(ctx2, cfg2); }
+}
+function renderIncomeTable(){
+  const rows = groupIncomeByMonth(filteredIncomeDaily());
+  const tbody = document.getElementById('incomeTableBody');
+  tbody.innerHTML='';
+  rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td>${monthLabel(r.month)}</td><td class="num">${fmtRpFull(r.total_pendapatan)}</td>
+      <td class="num">${fmtRpFull(r.total_biaya)}</td><td class="num">${fmtRpFull(r.settlement)}</td>
+      <td class="num">${fmtRpFull(r.mdr_qris)}</td><td class="num">${fmtRpFull(r.mdr_debet)}</td>
+      <td class="num">${fmtRpFull(r.mdr_kredit)}</td><td class="num">${fmtRpFull(r.ongkir)}</td>
+      <td class="num">${fmtNum(r.n_orders)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ================= Master render ================= */
+function render(){
+  renderKpis();
+  renderTrendChart();
+  renderChannelDonut();
+  renderProductTable();
+  renderTopCityTable();
+  renderTopProductTable();
+  renderPayChart();
+}
+function renderIncome(){
+  renderIncomeKpis();
+  renderIncomeCharts();
+  renderIncomeTable();
+}
+
+/* ================= Kas & Bank ================= */
+const KAS_DATE_MIN = KASBANK.meta.date_min;
+const KAS_DATE_MAX = KASBANK.meta.date_max;
+const KAS_ACCOUNTS = KASBANK.meta.accounts;
+let dateFromKas = KAS_DATE_MIN, dateToKas = KAS_DATE_MAX;
+
+// account -> date -> {debit,kredit,saldo_eod}
+const KAS_BY_ACCOUNT = {};
+KAS_ACCOUNTS.forEach(a=>{ KAS_BY_ACCOUNT[a] = {}; });
+KASBANK.account_daily.forEach(r=>{ KAS_BY_ACCOUNT[r.account][r.date] = r; });
+
+function prevDateStr(d){
+  const dt = new Date(d+'T00:00:00Z');
+  dt.setUTCDate(dt.getUTCDate()-1);
+  return dt.toISOString().slice(0,10);
+}
+function kasSaldoAwal(account, from){
+  const p = prevDateStr(from);
+  const row = KAS_BY_ACCOUNT[account][p];
+  return row ? row.saldo_eod : 0;
+}
+function kasSaldoAkhir(account, to){
+  const row = KAS_BY_ACCOUNT[account][to];
+  if(row) return row.saldo_eod;
+  // fall back to nearest earlier known day if 'to' somehow falls outside range
+  return kasSaldoAwal(account, to);
+}
+function kasSumInRange(account, from, to, field){
+  let s = 0;
+  const map = KAS_BY_ACCOUNT[account];
+  for(const d in map){ if(d>=from && d<=to) s += map[d][field]; }
+  return s;
+}
+
+function initKasDateInputs(){
+  const fromEl = document.getElementById('dateFromKasInput'), toEl = document.getElementById('dateToKasInput');
+  fromEl.min = KAS_DATE_MIN; fromEl.max = KAS_DATE_MAX; fromEl.value = dateFromKas;
+  toEl.min = KAS_DATE_MIN; toEl.max = KAS_DATE_MAX; toEl.value = dateToKas;
+  fromEl.addEventListener('change', ()=>{
+    let f = fromEl.value || KAS_DATE_MIN, t = toEl.value || KAS_DATE_MAX;
+    if(f > t){ t = f; toEl.value = t; }
+    dateFromKas = f; dateToKas = t; renderKasBank();
+  });
+  toEl.addEventListener('change', ()=>{
+    let f = fromEl.value || KAS_DATE_MIN, t = toEl.value || KAS_DATE_MAX;
+    if(t < f){ f = t; fromEl.value = f; }
+    dateFromKas = f; dateToKas = t; renderKasBank();
+  });
+}
+
+function kasLastUpdate(acc){
+  let last = null;
+  KASBANK.account_daily.forEach(r=>{ if(r.account===acc && (r.debit||r.kredit) && (!last || r.date>last)) last = r.date; });
+  return last;
+}
+function renderKasTable(){
+  const tbody = document.getElementById('kasTableBody');
+  tbody.innerHTML='';
+  let totAwal=0, totDebit=0, totKredit=0, totAkhir=0, kasMaxLU=null;
+  KAS_ACCOUNTS.forEach(acc=>{
+    const awal = kasSaldoAwal(acc, dateFromKas);
+    const debit = kasSumInRange(acc, dateFromKas, dateToKas, 'debit');
+    const kredit = kasSumInRange(acc, dateFromKas, dateToKas, 'kredit');
+    const akhir = kasSaldoAkhir(acc, dateToKas);
+    totAwal+=awal; totDebit+=debit; totKredit+=kredit; totAkhir+=akhir;
+    const lu = kasLastUpdate(acc); if(lu && (!kasMaxLU || lu>kasMaxLU)) kasMaxLU = lu;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${acc}</td><td class="num">${fmtRpFull(awal)}</td>
+      <td class="num">${fmtRpFull(debit)}</td><td class="num">${fmtRpFull(kredit)}</td>
+      <td class="num">${fmtRpFull(akhir)}</td>
+      <td class="num">${lu ? dateLabel(lu) : '-'}</td>`;
+    tbody.appendChild(tr);
+  });
+  const foot = document.getElementById('kasTableFoot');
+  foot.innerHTML = `<tr style="font-weight:800; border-top:2px solid var(--line);">
+    <td>Total</td><td class="num">${fmtRpFull(totAwal)}</td>
+    <td class="num">${fmtRpFull(totDebit)}</td><td class="num">${fmtRpFull(totKredit)}</td>
+    <td class="num">${fmtRpFull(totAkhir)}</td><td class="num">${kasMaxLU ? dateLabel(kasMaxLU) : '-'}</td></tr>`;
+}
+
+let kasDebitKreditChart = null;
+function renderKasDebitKreditChart(){
+  const dates = [];
+  for(const d in KAS_BY_ACCOUNT[KAS_ACCOUNTS[0]]){ if(d>=dateFromKas && d<=dateToKas) dates.push(d); }
+  dates.sort();
+  const byMonth = {};
+  dates.forEach(d=>{
+    const m = d.slice(0,7);
+    if(!byMonth[m]) byMonth[m] = {debit:0, kredit:0};
+    KAS_ACCOUNTS.forEach(a=>{
+      const row = KAS_BY_ACCOUNT[a][d];
+      if(row){ byMonth[m].debit += row.debit; byMonth[m].kredit += row.kredit; }
+    });
+  });
+  const months = Object.keys(byMonth).sort();
+  const labels = months.map(monthLabel);
+  const debitSeries = months.map(m=>byMonth[m].debit);
+  const kreditSeries = months.map(m=>byMonth[m].kredit);
+
+  const ctx = document.getElementById('kasDebitKreditChart');
+  const cfg = {
+    type:'line',
+    data:{ labels, datasets:[
+      {label:'Debit', data:debitSeries, borderColor:'#1F5E4D', backgroundColor:'rgba(31,94,77,.08)', tension:.25, fill:true, pointRadius:3},
+      {label:'Kredit', data:kreditSeries, borderColor:'#B3402C', backgroundColor:'rgba(179,64,44,.08)', tension:.25, fill:true, pointRadius:3},
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      plugins:{ legend:{position:'top', labels:{boxWidth:10, font:{size:11}}}, tooltip:{callbacks:{ label:(c)=>` ${c.dataset.label}: ${fmtRpFull(c.parsed.y)}` }} },
+      scales:{ y:{ ticks:{ callback:(v)=>fmtRp(v), font:{size:10.5} }, grid:{color:'#EEEBE0'} }, x:{ ticks:{ font:{size:10.5} }, grid:{display:false} } }
+    }
+  };
+  if(kasDebitKreditChart){ kasDebitKreditChart.data=cfg.data; kasDebitKreditChart.update(); } else { kasDebitKreditChart = new Chart(ctx, cfg); }
+}
+
+let kasSaldoBulanChart = null;
+const KAS_PALETTE = ['#1F5E4D','#C68A2E','#3E6E8E','#B4552F','#8E24AA','#00BFA5','#7C4DFF','#EC407A'];
+function renderKasSaldoBulanChart(){
+  const months = [];
+  let cur = dateFromKas.slice(0,7);
+  const endMonth = dateToKas.slice(0,7);
+  while(cur <= endMonth){ months.push(cur); const [y,m] = cur.split('-').map(Number); const nm = m===12?1:m+1; const ny = m===12?y+1:y; cur = `${ny}-${String(nm).padStart(2,'0')}`; }
+
+  const datasets = KAS_ACCOUNTS.map((acc,i)=>{
+    const data = months.map(m=>{
+      const [y,mm] = m.split('-').map(Number);
+      const lastDay = new Date(Date.UTC(y, mm, 0)).toISOString().slice(0,10);
+      const cap = lastDay > dateToKas ? dateToKas : lastDay;
+      return kasSaldoAkhir(acc, cap);
+    });
+    return { label:acc.split('|')[1] ? acc.split('|')[1].trim() : acc, data, borderColor:KAS_PALETTE[i%KAS_PALETTE.length], backgroundColor:KAS_PALETTE[i%KAS_PALETTE.length], tension:.25, pointRadius:3, fill:false };
+  });
+  const totalData = months.map((m,idx)=> KAS_ACCOUNTS.reduce((s,acc)=> s + datasets.find(d=>d.label===(acc.split('|')[1]?acc.split('|')[1].trim():acc)).data[idx], 0));
+  datasets.push({ label:'Total Semua Akun', data:totalData, borderColor:'#132019', backgroundColor:'#132019', borderWidth:3, borderDash:[6,3], tension:.25, pointRadius:4, fill:false });
+  const labels = months.map(monthLabel);
+
+  const ctx = document.getElementById('kasSaldoBulanChart');
+  const cfg = {
+    type:'line',
+    data:{ labels, datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      plugins:{ legend:{position:'top', labels:{boxWidth:10, font:{size:10.5}}}, tooltip:{callbacks:{ label:(c)=>` ${c.dataset.label}: ${fmtRpFull(c.parsed.y)}` }} },
+      scales:{ y:{ ticks:{ callback:(v)=>fmtRp(v), font:{size:10.5} }, grid:{color:'#EEEBE0'} }, x:{ ticks:{ font:{size:10.5} }, grid:{display:false} } }
+    }
+  };
+  if(kasSaldoBulanChart){ kasSaldoBulanChart.data=cfg.data; kasSaldoBulanChart.update(); } else { kasSaldoBulanChart = new Chart(ctx, cfg); }
+}
+
+function renderKasBank(){
+  renderKasTable();
+  renderKasDebitKreditChart();
+  renderKasSaldoBulanChart();
+  document.getElementById('kasFootnote').textContent =
+    `Data mencakup ${dateLabel(KAS_DATE_MIN)} – ${dateLabel(KAS_DATE_MAX)} dari sheet Petty Cash, Rek CV, Rek Online, Renni & Kas Besar pada Buku Kas & Bank (02_cash&bank_rashawl). Saldo Awal & Saldo Akhir dihitung dari saldo akhir hari (end-of-day) per akun dan cocok dengan saldo berjalan terakhir di tiap sheet sumber. Catatan: di file sumber, kolom "Sumber Kas" pada sheet Petty Cash dan Rek CV sama-sama terisi "1.1-1-1 | Kas Kecil Tunai" sehingga di sheet SALDO PER BULAN keduanya tergabung (Rp80,57 Jt per Nov) — di sini dipisah sesuai sheet-nya: Petty Cash = 1.1-2-1 BCA Petty Cash (Rek 0860296152), Rek CV = 1.1-2-2 BCA Rek CV 777-4160001 (total tetap sama). Baris "Saldo Awal" tiap akun (${dateLabel(KAS_DATE_MIN)}) tercatat sebagai Debit, jadi kalau rentang tanggal mencakup tanggal tersebut, Debit hari itu = saldo awal. Transaksi "Dropping Dana" (pindah buku antar akun sendiri) ikut terhitung di Debit & Kredit masing-masing akun.`;
+}
+
+
+/* ================= Laba Rugi ================= */
+const LR_MONTH_NAMES = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const LR_HIDDEN_DEFAULT = []; // Rashawl: semua bulan ditampilkan
+let lrShowHidden = false;
+let lrShowSub = false; // sub akun (akun anak) disembunyikan dulu
+let lrShowMonthPct = true; // tampilkan kolom % Bruto di setiap bulan
+let lrMonthOn = {}; // month number -> bool (hanya bulan yang punya data)
+RAW_LR.months_with_data.forEach(m=>{ lrMonthOn[m] = !LR_HIDDEN_DEFAULT.includes(m); });
+
+function lrActiveMonths(){
+  return RAW_LR.months_with_data.filter(m=>{
+    if(LR_HIDDEN_DEFAULT.includes(m) && !lrShowHidden) return false;
+    return lrMonthOn[m];
+  });
+}
+function fmtAcc(n){
+  n = Math.round(Number(n)||0);
+  if(n===0) return '-';
+  const t = Math.abs(n).toLocaleString('id-ID');
+  return n<0 ? `(${t})` : t;
+}
+function lrSumRows(rows, m){ return rows.reduce((s,r)=>s+r.values[m-1],0); }
+
+function initLrControls(){
+  const hid = document.getElementById('lrHiddenToggle');
+  hid.innerHTML = '';
+  const chip = document.createElement('div');
+  chip.className = 'chip small' + (lrShowHidden ? ' active' : '');
+  chip.textContent = lrShowHidden ? 'Jan–Jul ditampilkan' : 'Jan–Jul disembunyikan';
+  chip.onclick = ()=>{ lrShowHidden = !lrShowHidden; if(lrShowHidden){ LR_HIDDEN_DEFAULT.forEach(m=>{ if(m in lrMonthOn) lrMonthOn[m] = true; }); } initLrControls(); renderLR(); };
+  hid.appendChild(chip);
+
+  const sb = document.getElementById('lrSubToggle'); sb.innerHTML = '';
+  const sc = document.createElement('div');
+  sc.className = 'chip small' + (lrShowSub ? ' active' : '');
+  sc.textContent = lrShowSub ? 'Ditampilkan' : 'Disembunyikan';
+  sc.onclick = ()=>{ lrShowSub = !lrShowSub; initLrControls(); renderLR(); };
+  sb.appendChild(sc);
+
+  const pt = document.getElementById('lrPctToggle'); pt.innerHTML = '';
+  const pc = document.createElement('div');
+  pc.className = 'chip small' + (lrShowMonthPct ? ' active' : '');
+  pc.textContent = lrShowMonthPct ? 'Ditampilkan' : 'Disembunyikan';
+  pc.onclick = ()=>{ lrShowMonthPct = !lrShowMonthPct; initLrControls(); renderLR(); };
+  pt.appendChild(pc);
+
+  const wrap = document.getElementById('lrMonthChips');
+  wrap.innerHTML = '';
+  RAW_LR.months_with_data.forEach(m=>{
+    if(LR_HIDDEN_DEFAULT.includes(m) && !lrShowHidden) return;
+    const c = document.createElement('div');
+    c.className = 'chip small' + (lrMonthOn[m] ? ' active' : '');
+    c.textContent = LR_MONTH_NAMES[m-1]+' 2026';
+    c.onclick = ()=>{ lrMonthOn[m] = !lrMonthOn[m]; initLrControls(); renderLR(); };
+    wrap.appendChild(c);
+  });
+}
+
+function lrBuild(months){
+  const G = RAW_LR.groups, SM = RAW_LR.summary;
+  const tot = arr => months.reduce((s,m)=>s+arr[m-1],0);
+  const rows = []; // {type, label, vals[], total}
+  const pushSec = t => rows.push({type:'sec', label:t});
+  const pushChildren = key => {
+    if(!lrShowSub) return;
+    G[key].rows.forEach(r=>{
+      const v = months.map(m=>r.values[m-1]);
+      if(v.every(x=>Math.abs(x)<0.5)) return;
+      rows.push({type:'child', label:(r.label ? r.label.charAt(0).toUpperCase()+r.label.slice(1) : r.code), vals:v, total:v.reduce((a,b)=>a+b,0)});
+    });
+  };
+  const pushLine = (type, label, arr) => rows.push({type, label, vals:months.map(m=>arr[m-1]), total:tot(arr)});
+  const sumKey = key => Array.from({length:12},(_,i)=>G[key].rows.reduce((s,r)=>s+r.values[i],0));
+
+  pushSec('Pendapatan');
+  pushChildren('pendapatan_usaha'); pushLine('sub','Pendapatan Usaha', sumKey('pendapatan_usaha'));
+  pushChildren('diskon_retur');     pushLine('sub','Diskon & Retur', sumKey('diskon_retur'));
+  pushLine('sub','Jumlah Pendapatan', SM.pendapatan);
+  pushSec('Harga Pokok Penjualan (HPP)'); pushChildren('hpp'); pushLine('sub','Jumlah HPP', SM.hpp);
+  pushLine('res','LABA KOTOR', SM.laba_kotor);
+  pushSec('Biaya Marketing');  pushChildren('marketing');   pushLine('sub','Jumlah Biaya Marketing', SM.marketing);
+  pushSec('Biaya Operasional'); pushChildren('operasional'); pushLine('sub','Jumlah Biaya Operasional', SM.operasional);
+  pushSec('Biaya Administrasi & Umum'); pushChildren('adum'); pushLine('sub','Jumlah Biaya Adum', SM.adum);
+  pushLine('res','LABA OPERASI', SM.laba_operasi);
+  pushSec('Pendapatan Lain'); pushChildren('pendapatan_lain'); pushLine('sub','Jumlah Pendapatan Lain', SM.pendapatan_lain);
+  pushSec('Biaya Lain'); pushChildren('biaya_lain'); pushLine('sub','Jumlah Biaya Lain', SM.biaya_lain);
+  pushLine('res','LABA BERSIH', SM.laba_bersih);
+
+  const ratio = (num, den) => months.map(m=> den[m-1] ? num(m)/den[m-1]*100 : 0);
+  const totRatio = (num) => { const d = tot(SM.pendapatan); return d ? months.reduce((s,m)=>s+num(m),0)/d*100 : 0; };
+  const R = [
+    ['Gross Margin (Laba Kotor / Pendapatan)', m=>SM.laba_kotor[m-1]],
+    ['HPP / Pendapatan', m=>-SM.hpp[m-1]],
+    ['Biaya Opex (Marketing+Operasional+Adum) / Pendapatan', m=>-(SM.marketing[m-1]+SM.operasional[m-1]+SM.adum[m-1])],
+    ['Operating Margin (Laba Operasi / Pendapatan)', m=>SM.laba_operasi[m-1]],
+    ['Net Margin (Laba Bersih / Pendapatan)', m=>SM.laba_bersih[m-1]],
+  ];
+  R.forEach(([label, f])=> rows.push({type:'ratio', label, vals:ratio(f, SM.pendapatan), total:totRatio(f)}));
+
+  // ---- Rasio terhadap BRUTO (Bruto = Pendapatan Usaha: akun 4-4000 Penjualan, sebelum diskon) ----
+  const BR = sumKey('pendapatan_usaha');
+  const brTot = tot(BR);
+  const byCode = c => { const r = G.diskon_retur.rows.find(x=>x.code===c); return r ? r.values : new Array(12).fill(0); };
+  const DISKON = byCode('4-4001'), RETUR = new Array(12).fill(0), DISKRET = sumKey('diskon_retur');
+  const RB = [
+    ['Diskon Penjualan / Bruto', m=>-DISKON[m-1]],
+    ['Retur Penjualan / Bruto', m=>-RETUR[m-1]],
+    ['Total Diskon & Retur / Bruto', m=>-DISKRET[m-1]],
+    ['Pendapatan (setelah diskon & retur) / Bruto', m=>SM.pendapatan[m-1]],
+    ['HPP / Bruto', m=>-SM.hpp[m-1]],
+    ['Laba Kotor / Bruto', m=>SM.laba_kotor[m-1]],
+    ['Biaya Marketing / Bruto', m=>-SM.marketing[m-1]],
+    ['Biaya Operasional / Bruto', m=>-SM.operasional[m-1]],
+    ['Biaya Adum / Bruto', m=>-SM.adum[m-1]],
+    ['Laba Operasi / Bruto', m=>SM.laba_operasi[m-1]],
+    ['Laba Bersih / Bruto', m=>SM.laba_bersih[m-1]],
+  ];
+  rows.push({type:'sec', label:'Rasio terhadap Bruto'});
+  RB.forEach(([label, f])=> rows.push({type:'ratio', label,
+    vals: months.map(m=> BR[m-1] ? f(m)/BR[m-1]*100 : 0),
+    total: brTot ? months.reduce((a,m)=>a+f(m),0)/brTot*100 : 0}));
+  rows.push({type:'brutoinfo', total: brTot});
+  return rows;
+}
+
+
+/* ---------- Klasifikasi biaya variabel vs tetap (penilaian; bisa di-override per akun) ---------- */
+const ADUM_WHY = 'Biaya administrasi/umum: tidak bergantung pada volume penjualan';
+const LR_CLASS = {
+  // HPP
+  '5-1000':['V','Bahan baku: dipakai per unit produksi'],
+  '5-2000':['V','Gaji borongan: dibayar per pcs/potong yang dikerjakan'],
+  '5-4400':['V','Gas (steam/produksi): ikut volume produksi'],
+  '5-4500':['V','Air steamer: ikut volume produksi'],
+  '5-4600':['T','Perbaikan mesin: tidak mengikuti volume penjualan'],
+  '5-4700':['V','Biaya produksi lainnya: diasumsikan per unit produksi (isi akun perlu dikonfirmasi)'],
+  '5-4800':['V','PPN pembelian: mengikuti nilai pembelian bahan/barang'],
+  '5-5000':['V','HPP (COGS): bertambah langsung per unit yang terjual'],
+  '7-7004':['V','Penyesuaian persediaan: koreksi nilai HPP/persediaan, ikut HPP'],
+  '8-8004':['V','Penyesuaian persediaan: koreksi nilai HPP/persediaan, ikut HPP'],
+  // Marketing / penjualan
+  '6-6000':['V','Iklan & promosi: dianggarkan mengikuti target penjualan (semi-variabel/diskresioner)'],
+  '6-6033':['V','Bensin/tol/parkir penjualan: ikut aktivitas penjualan & pengiriman'],
+  '6-6052':['V','Pengiriman & pengangkutan: per pesanan'],
+  '6-6598':['V','Biaya proses pesanan: per pesanan'],
+  // Operasional
+  '6-6031':['T','Gaji: tetap tiap bulan'],
+  '6-6032':['T','THR: tetap'],
+  '6-6040':['T','BPJS Ketenagakerjaan: tetap per karyawan'],
+  '6-6041':['T','BPJS Kesehatan: tetap per karyawan'],
+  '6-6042':['T','Sewa bangunan: tetap'],
+  '6-6045':['T','Penyusutan mesin & peralatan: tetap'],
+  '6-6019':['T','Pemeliharaan & perbaikan: tidak mengikuti volume penjualan'],
+  '6-6009':['T','Makan karyawan: mengikuti jumlah karyawan, bukan penjualan'],
+  '6-6015':['T','Pengobatan karyawan: tetap'],
+  '6-6035':['T','Listrik, telepon & air: relatif tetap'],
+  '6-6050':['T','Internet: tetap'],
+  '6-6051':['T','Keamanan & kebersihan: tetap'],
+  '6-6022':['T','Pemborong: pekerjaan borongan non-produksi (penilaian)'],
+  '6-6046':['T','Beban lain-lain prive: pengeluaran pribadi pemilik, tidak terkait penjualan'],
+};
+const LR_ADUM_CODES = new Set((RAW_LR.groups.adum.rows||[]).map(r=>r.code));
+let lrClassOverride = {};
+const LR_COST_GROUPS = ['hpp','marketing','operasional','adum'];
+function lrClassOf(code){
+  if(lrClassOverride[code]) return lrClassOverride[code];
+  if(LR_CLASS[code]) return LR_CLASS[code][0];
+  return 'T';
+}
+function lrWhy(code){
+  if(LR_CLASS[code]) return LR_CLASS[code][1];
+  if(LR_ADUM_CODES.has(code)) return ADUM_WHY;
+  return 'Belum diklasifikasi: konservatif dianggap tetap';
+}
+function lrCostAccounts(){
+  const out = [];
+  LR_COST_GROUPS.forEach(k=>{
+    RAW_LR.groups[k].rows.forEach(r=>{
+      out.push({code:r.code, label:r.label || r.code, group:RAW_LR.groups[k].title, values:r.values});
+    });
+  });
+  return out;
+}
+
+let lrCostChart = null;
+function renderLrCost(months, MP){
+  const SM = RAW_LR.summary, G = RAW_LR.groups;
+  const accts = lrCostAccounts().map(a=>({...a, cls:lrClassOf(a.code)}));
+  const n12 = i => Array.from({length:12}, (_,m)=>accts.filter(a=>a.cls===i).reduce((s,a)=>s-a.values[m],0)); // positif
+  const VAR = n12('V'), FIX = n12('T');
+  const BR = Array.from({length:12}, (_,m)=>G.pendapatan_usaha.rows.reduce((s,r)=>s+r.values[m],0));
+  const DR = Array.from({length:12}, (_,m)=>-G.diskon_retur.rows.reduce((s,r)=>s+r.values[m],0));
+  const PEND = SM.pendapatan;
+  const MK = PEND.map((p,m)=>p-VAR[m]);
+  const LO = MK.map((x,m)=>x-FIX[m]);
+  const T = arr => months.reduce((s,m)=>s+arr[m-1],0);
+  const brT = T(BR), vT = T(VAR), fT = T(FIX), mkT = T(MK), loT = T(LO), drT = T(DR), pendT = T(PEND);
+  const nM = months.length;
+  const fmtCard = (label,val,sub,color)=>({label,val,sub,color});
+
+  // ---- KPI cards
+  const beBr = (mkT>0 && brT>0) ? (fT/nM)/(mkT/brT) : null;
+  const avgBr = brT/nM;
+  const cards = [
+    fmtCard('Biaya Variabel', fmtRp(vT), `${fmtPct(pct(vT,brT))} dari bruto`, 'var(--clay)'),
+    fmtCard('Biaya Tetap', fmtRp(fT), `${fmtPct(pct(fT,brT))} dari bruto · ≈ ${fmtRp(fT/nM)} per bulan`, 'var(--sky)'),
+    fmtCard('Margin Kontribusi', fmtRp(mkT), `${fmtPct(pct(mkT,brT))} dari bruto (setelah diskon, retur & biaya variabel)`, 'var(--gold)'),
+    fmtCard('Break-even Bruto per Bulan', beBr===null?'-':fmtRp(beBr), beBr===null?'margin kontribusi ≤ 0':`rata-rata bruto aktual ${fmtRp(avgBr)} (${(avgBr/beBr).toLocaleString('id-ID',{maximumFractionDigits:1})}× break-even)`, 'var(--moss)'),
+  ];
+  const kg = document.getElementById('lrCostKpi'); kg.innerHTML = '';
+  cards.forEach(c=>{ const d = document.createElement('div'); d.className='kpi';
+    d.innerHTML = `<div class="bar" style="background:${c.color}"></div><div class="klabel">${c.label}</div><div class="kval">${c.val}</div><div class="ksub">${c.sub}</div>`; kg.appendChild(d); });
+
+  // ---- summary table
+  const head = document.getElementById('lrCostHead'), body = document.getElementById('lrCostBody');
+  if(MP){
+    head.innerHTML = `<tr><th rowspan="2">Rincian</th>${months.map(m=>`<th class="num mgrp mstart" colspan="2">${LR_MONTH_NAMES[m-1]} 2026</th>`).join('')}<th class="num mstart mgrp" colspan="2">Total</th></tr>` +
+      `<tr>${months.map(()=>`<th class="num mstart">Rp</th><th class="num">% Bruto</th>`).join('')}<th class="num mstart">Rp</th><th class="num">% Bruto</th></tr>`;
+  } else {
+    head.innerHTML = `<tr><th>Rincian</th>${months.map(m=>`<th class="num mstart">${LR_MONTH_NAMES[m-1]} 2026</th>`).join('')}<th class="num mstart">Total</th></tr>`;
+  }
+  const lines = [
+    ['Pendapatan Bruto', BR, '', 'sub'],
+    ['(−) Diskon & Retur', DR.map(x=>-x), '', ''],
+    ['Pendapatan setelah diskon & retur', PEND, '', 'sub'],
+    ['(−) Biaya Variabel', VAR.map(x=>-x), '', ''],
+    ['MARGIN KONTRIBUSI', MK, '', 'res'],
+    ['(−) Biaya Tetap', FIX.map(x=>-x), '', ''],
+    ['LABA OPERASI', LO, '', 'res'],
+  ];
+  body.innerHTML = '';
+  const addRow = (label, arr, kind)=>{
+    const tr = document.createElement('tr'); const tot = T(arr);
+    tr.className = kind==='sub' ? 'lr-sub' : (kind==='res' ? 'lr-res'+(tot<0?' neg':'') : '');
+    const cell = (v, b)=> `<td class="num mstart ${v<0?'neg':''}">${fmtAcc(v)}</td>` + (MP ? `<td class="num pcol">${Math.abs(v)<0.5||!b ? '-' : fmtPct(v/b*100)}</td>` : '');
+    tr.innerHTML = `<td>${label}</td>` + months.map(m=>cell(arr[m-1], BR[m-1])).join('') + cell(tot, brT);
+    body.appendChild(tr);
+  };
+  lines.forEach(([l,a,_,k])=>addRow(l,a,k));
+  const span = (MP?2:1);
+  const secTr = document.createElement('tr'); secTr.className='lr-sec'; secTr.innerHTML = `<td colspan="${nM*span+span+1}">Rasio terhadap Bruto</td>`; body.appendChild(secTr);
+  const ratioRows = [
+    ['Diskon & Retur / Bruto', m=>DR[m-1], BR],
+    ['Biaya Variabel / Bruto', m=>VAR[m-1], BR],
+    ['Margin Kontribusi / Bruto', m=>MK[m-1], BR],
+    ['Biaya Tetap / Bruto', m=>FIX[m-1], BR],
+    ['Laba Operasi / Bruto', m=>LO[m-1], BR],
+    ['% biaya variabel dari total biaya operasional', m=>VAR[m-1], VAR.map((v,i)=>v+FIX[i])],
+    ['% biaya tetap dari total biaya operasional', m=>FIX[m-1], VAR.map((v,i)=>v+FIX[i])],
+  ];
+  ratioRows.forEach(([label,f,den])=>{
+    const tr = document.createElement('tr'); tr.className='lr-ratio';
+    const dT = T(den);
+    tr.innerHTML = `<td>${label}</td>` + months.map(m=>`<td class="num mstart" colspan="${span}">${den[m-1]?fmtPct(f(m)/den[m-1]*100):'-'}</td>`).join('') +
+      `<td class="num mstart" colspan="${span}">${dT?fmtPct(months.reduce((s,m)=>s+f(m),0)/dT*100):'-'}</td>`;
+    body.appendChild(tr);
+  });
+
+  // ---- chart
+  const labels = months.map(m=>LR_MONTH_NAMES[m-1]+' 2026');
+  const pm = f => months.map(m=> BR[m-1] ? f(m)/BR[m-1]*100 : 0);
+  const mk = (label, data, color)=>({label, data, borderColor:color, backgroundColor:color, tension:.25, pointRadius:3, fill:false});
+  const cfg = { type:'line', data:{ labels, datasets:[
+      mk('Biaya Variabel / Bruto', pm(m=>VAR[m-1]), '#B4552F'),
+      mk('Biaya Tetap / Bruto', pm(m=>FIX[m-1]), '#3E6E8E'),
+      mk('Margin Kontribusi / Bruto', pm(m=>MK[m-1]), '#C68A2E'),
+      mk('Laba Operasi / Bruto', pm(m=>LO[m-1]), '#1F5E4D') ]},
+    options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+      plugins:{ legend:{position:'top', labels:{boxWidth:10,font:{size:11}}}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtPct(c.parsed.y)}`}} },
+      scales:{ y:{ticks:{callback:v=>v+'%', font:{size:10.5}}, grid:{color:'#EEEBE0'}}, x:{ticks:{font:{size:10.5}}, grid:{display:false}} } } };
+  if(lrCostChart){ lrCostChart.data=cfg.data; lrCostChart.update(); } else { lrCostChart = new Chart(document.getElementById('lrCostChart'), cfg); }
+
+  // ---- reset chip
+  const rs = document.getElementById('lrClassReset'); rs.innerHTML = '';
+  const nOv = Object.keys(lrClassOverride).length;
+  if(nOv){ const c = document.createElement('div'); c.className='chip small active'; c.textContent = `Reset klasifikasi (${nOv} diubah)`;
+    c.onclick = ()=>{ lrClassOverride = {}; renderLR(); }; rs.appendChild(c); }
+
+  // ---- breakdown table (per bulan)
+  const ch = document.getElementById('lrClassHead'), cb = document.getElementById('lrClassBody');
+  const sp = MP ? 2 : 1;
+  const nCols = 3 + nM*sp + 4;
+  if(MP){
+    ch.innerHTML = `<tr><th rowspan="2">Akun</th><th rowspan="2">Kelompok</th><th rowspan="2">Klasifikasi</th>${months.map(m=>`<th class="num mgrp mstart" colspan="2">${LR_MONTH_NAMES[m-1]} 2026</th>`).join('')}<th class="num mstart" rowspan="2">Total</th><th class="num" rowspan="2">% Bruto</th><th class="num" rowspan="2">% dari kategori</th><th rowspan="2" style="min-width:380px;">Alasan klasifikasi</th></tr>` +
+      `<tr>${months.map(()=>`<th class="num mstart">Rp</th><th class="num">% Bruto</th>`).join('')}</tr>`;
+  } else {
+    ch.innerHTML = `<tr><th>Akun</th><th>Kelompok</th><th>Klasifikasi</th>${months.map(m=>`<th class="num mstart">${LR_MONTH_NAMES[m-1]} 2026</th>`).join('')}<th class="num mstart">Total</th><th class="num">% Bruto</th><th class="num">% dari kategori</th><th style="min-width:380px;">Alasan klasifikasi</th></tr>`;
+  }
+  cb.innerHTML = '';
+  const mCell = (v, b) => `<td class="num mstart">${fmtAcc(v)}</td>` + (MP ? `<td class="num pcol">${Math.abs(v)<0.5 || !b ? '-' : fmtPct(v/b*100)}</td>` : '');
+  const withVal = accts.map(a=>({...a, mv: months.map(m=>-a.values[m-1]), tot: months.reduce((s,m)=>s-a.values[m-1],0)}));
+  [['V','Biaya Variabel',vT,VAR],['T','Biaya Tetap',fT,FIX]].forEach(([cls,title,catTot,catArr])=>{
+    const rows = withVal.filter(a=>a.cls===cls && Math.abs(a.tot)>0.5).sort((x,y)=>y.tot-x.tot);
+    const h = document.createElement('tr'); h.className='lr-res';
+    h.innerHTML = `<td colspan="3">${title}</td>` + months.map(m=>mCell(catArr[m-1], BR[m-1])).join('') +
+      `<td class="num mstart">${fmtAcc(catTot)}</td><td class="num">${brT?fmtPct(catTot/brT*100):'-'}</td><td class="num">100%</td><td></td>`;
+    cb.appendChild(h);
+    rows.forEach(a=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${a.label}</td><td>${a.group}</td><td></td>` + a.mv.map((v,i)=>mCell(v, BR[months[i]-1])).join('') +
+        `<td class="num mstart">${fmtAcc(a.tot)}</td><td class="num">${brT?fmtPct(a.tot/brT*100):'-'}</td><td class="num">${catTot?fmtPct(a.tot/catTot*100):'-'}</td><td style="white-space:normal;color:var(--muted);font-size:12px;">${lrWhy(a.code)}</td>`;
+      const sel = document.createElement('select'); sel.className='dropdown';
+      sel.innerHTML = `<option value="V" ${a.cls==='V'?'selected':''}>Variabel</option><option value="T" ${a.cls==='T'?'selected':''}>Tetap</option>`;
+      sel.onchange = ()=>{ const orig = (LR_CLASS[a.code]||['T'])[0]; if(sel.value===orig) delete lrClassOverride[a.code]; else lrClassOverride[a.code] = sel.value; renderLR(); };
+      tr.children[2].appendChild(sel);
+      cb.appendChild(tr);
+    });
+    const zero = withVal.filter(a=>a.cls===cls && Math.abs(a.tot)<=0.5).map(a=>a.label);
+    if(zero.length){ const z = document.createElement('tr'); z.className='lr-ratio';
+      z.innerHTML = `<td colspan="${nCols}" style="white-space:normal;">Akun lain yang juga masuk ${title.toLowerCase()} (bernilai nol pada bulan tampil): ${zero.join(', ')}</td>`; cb.appendChild(z); }
+  });
+}
+
+let lrTrendChart = null, lrMarginChart = null;
+function renderLR(){
+  const months = lrActiveMonths();
+  const SM = RAW_LR.summary;
+  const tot = arr => months.reduce((s,m)=>s+arr[m-1],0);
+  const head = document.getElementById('lrTableHead'), body = document.getElementById('lrTableBody');
+
+  if(!months.length){
+    head.innerHTML=''; body.innerHTML='<tr><td style="padding:18px;color:var(--muted);">Pilih minimal satu bulan.</td></tr>';
+    document.getElementById('lrKpiGrid').innerHTML='';
+  } else {
+    // KPI cards
+    const pend = tot(SM.pendapatan), hpp = tot(SM.hpp), lk = tot(SM.laba_kotor), lo = tot(SM.laba_operasi), lb = tot(SM.laba_bersih);
+    const label = months.length===1 ? LR_MONTH_NAMES[months[0]-1] : `${LR_MONTH_NAMES[months[0]-1]}–${LR_MONTH_NAMES[months[months.length-1]-1]}`;
+    const brutoSum = months.reduce((a,m)=>a+RAW_LR.groups.pendapatan_usaha.rows.reduce((x,r)=>x+r.values[m-1],0),0);
+    const cards = [
+      {label:`Pendapatan Bruto (${label})`, val:fmtRp(brutoSum), sub:`Diskon & retur ${fmtPct(pct(brutoSum-pend, brutoSum))} dari bruto`, color:'var(--muted)'},
+      {label:'Pendapatan (setelah diskon & retur)', val:fmtRp(pend), sub:`${fmtPct(pct(pend,brutoSum))} dari bruto`, color:'var(--moss)'},
+      {label:'HPP', val:fmtRp(Math.abs(hpp)), sub:`${fmtPct(pct(-hpp,pend))} dari pendapatan · ${fmtPct(pct(-hpp,brutoSum))} dari bruto`, color:'var(--clay)'},
+      {label:'Laba Kotor', val:fmtRp(lk), sub:`${fmtPct(pct(lk,pend))} gross margin · ${fmtPct(pct(lk,brutoSum))} dari bruto`, color:'var(--gold)', pos:lk>=0},
+      {label:'Laba Operasi', val:fmtRp(lo), sub:`${fmtPct(pct(lo,pend))} operating margin · ${fmtPct(pct(lo,brutoSum))} dari bruto`, color:'var(--sky)', pos:lo>=0},
+      {label:'Laba Bersih', val:fmtRp(lb), sub:`${fmtPct(pct(lb,pend))} net margin · ${fmtPct(pct(lb,brutoSum))} dari bruto`, color: lb>=0?'var(--good)':'var(--danger)', pos:lb>=0},
+    ];
+    const grid = document.getElementById('lrKpiGrid'); grid.innerHTML='';
+    cards.forEach(c=>{
+      const div = document.createElement('div'); div.className='kpi';
+      div.innerHTML = `<div class="bar" style="background:${c.color}"></div><div class="klabel">${c.label}</div><div class="kval">${c.val}</div>${c.sub?`<div class="ksub ${c.pos===undefined?'':(c.pos?'pos':'neg')}">${c.sub}</div>`:''}`;
+      grid.appendChild(div);
+    });
+
+    // table
+    const rows = lrBuild(months);
+    const brutoTotal = (rows.find(r=>r.type==='brutoinfo')||{total:0}).total;
+    const MP = lrShowMonthPct; // 2 kolom per bulan: nominal + % Bruto
+    const BRm = Array.from({length:12}, (_,i)=> RAW_LR.groups.pendapatan_usaha.rows.reduce((a,r)=>a+r.values[i],0));
+    if(MP){
+      head.innerHTML = `<tr><th rowspan="2">Akun</th>${months.map(m=>`<th class="num mgrp mstart" colspan="2">${LR_MONTH_NAMES[m-1]} 2026</th>`).join('')}<th class="num mstart" rowspan="2">Total</th><th class="num" rowspan="2">% Pendapatan</th><th class="num" rowspan="2">% Bruto</th></tr>` +
+        `<tr>${months.map(()=>`<th class="num mstart">Rp</th><th class="num">% Bruto</th>`).join('')}</tr>`;
+    } else {
+      head.innerHTML = `<tr><th>Akun</th>${months.map(m=>`<th class="num mstart">${LR_MONTH_NAMES[m-1]} 2026</th>`).join('')}<th class="num mstart">Total</th><th class="num">% Pendapatan</th><th class="num">% Bruto</th></tr>`;
+    }
+    body.innerHTML = '';
+    rows.forEach(r=>{
+      if(r.type==='brutoinfo') return;
+      const tr = document.createElement('tr');
+      if(r.type==='sec'){
+        tr.className='lr-sec'; tr.innerHTML = `<td colspan="${months.length*(MP?2:1)+4}">${r.label}</td>`;
+      } else if(r.type==='ratio'){
+        tr.className='lr-ratio';
+        tr.innerHTML = `<td>${r.label}</td>${r.vals.map(v=>`<td class="num mstart" ${MP?'colspan="2"':''}>${fmtPct(v)}</td>`).join('')}<td class="num mstart">${fmtPct(r.total)}</td><td></td><td></td>`;
+      } else {
+        tr.className = r.type==='sub' ? 'lr-sub' : (r.type==='res' ? 'lr-res'+(r.total<0?' neg':'') : '');
+        const pctP = pend ? r.total/pend*100 : 0;
+        const pctB = brutoTotal ? r.total/brutoTotal*100 : 0;
+        tr.innerHTML = `<td class="${r.type==='child'?'child':''}">${r.label}</td>` +
+          r.vals.map((v,ix)=>`<td class="num mstart ${v<0?'neg':''}">${fmtAcc(v)}</td>` + (MP ? `<td class="num pcol">${Math.abs(v)<0.5 || !BRm[months[ix]-1] ? '-' : fmtPct(v/BRm[months[ix]-1]*100)}</td>` : '')).join('') +
+          `<td class="num mstart ${r.total<0?'neg':''}">${fmtAcc(r.total)}</td><td class="num">${r.total===0?'-':fmtPct(pctP)}</td><td class="num">${r.total===0?'-':fmtPct(pctB)}</td>`;
+      }
+      body.appendChild(tr);
+    });
+  }
+
+  if(months.length) renderLrCost(months, lrShowMonthPct);
+  // charts
+  const labels = months.map(m=>LR_MONTH_NAMES[m-1]+' 2026');
+  const ds = (label,arr,color)=>({label, data:months.map(m=>arr[m-1]), borderColor:color, backgroundColor:color, tension:.25, pointRadius:3, fill:false});
+  const cfg1 = { type:'line', data:{ labels, datasets:[
+      ds('Pendapatan', SM.pendapatan, '#1F5E4D'), ds('Laba Kotor', SM.laba_kotor, '#C68A2E'),
+      ds('Laba Operasi', SM.laba_operasi, '#3E6E8E'), ds('Laba Bersih', SM.laba_bersih, '#B4552F') ]},
+    options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+      plugins:{ legend:{position:'top', labels:{boxWidth:10,font:{size:11}}}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtRpFull(c.parsed.y)}`}} },
+      scales:{ y:{ticks:{callback:v=>fmtRp(v), font:{size:10.5}}, grid:{color:'#EEEBE0'}}, x:{ticks:{font:{size:10.5}}, grid:{display:false}} } } };
+  const pm = (num)=>months.map(m=> SM.pendapatan[m-1] ? num(m)/SM.pendapatan[m-1]*100 : 0);
+  const cfg2 = { type:'line', data:{ labels, datasets:[
+      {label:'Gross Margin', data:pm(m=>SM.laba_kotor[m-1]), borderColor:'#C68A2E', backgroundColor:'#C68A2E', tension:.25, pointRadius:3, fill:false},
+      {label:'Operating Margin', data:pm(m=>SM.laba_operasi[m-1]), borderColor:'#3E6E8E', backgroundColor:'#3E6E8E', tension:.25, pointRadius:3, fill:false},
+      {label:'Net Margin', data:pm(m=>SM.laba_bersih[m-1]), borderColor:'#B4552F', backgroundColor:'#B4552F', tension:.25, pointRadius:3, fill:false} ]},
+    options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+      plugins:{ legend:{position:'top', labels:{boxWidth:10,font:{size:11}}}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtPct(c.parsed.y)}`}} },
+      scales:{ y:{ticks:{callback:v=>v+'%', font:{size:10.5}}, grid:{color:'#EEEBE0'}}, x:{ticks:{font:{size:10.5}}, grid:{display:false}} } } };
+  if(lrTrendChart){ lrTrendChart.data=cfg1.data; lrTrendChart.update(); } else { lrTrendChart = new Chart(document.getElementById('lrTrendChart'), cfg1); }
+  if(lrMarginChart){ lrMarginChart.data=cfg2.data; lrMarginChart.update(); } else { lrMarginChart = new Chart(document.getElementById('lrMarginChart'), cfg2); }
+
+  const PRV = RAW_LR.prive || new Array(12).fill(0);
+  const prvT = months.reduce((x,m)=>x+PRV[m-1],0), lbT = months.reduce((x,m)=>x+SM.laba_bersih[m-1],0);
+  document.getElementById('lrFootnote').innerHTML =
+    `Sumber: 04_finance_report_rashawl, sheet Laba Rugi (dihitung dari sheet Jurnal per akun). Seluruh nilai bulanan cocok dengan baris Laba Kotor &amp; Laba (Rugi) Bersih di file sumber (selisih &lt; Rp1). Data baru tersedia Jan–Sep 2026; Okt–Des belum dijurnal. Catatan: (1) di file sumber semua beban operasional ada dalam satu kelompok "Beban Operasional" — di sini dipecah ke Biaya Marketing/Penjualan (iklan &amp; promosi, bensin penjualan, pengiriman, proses pesanan), Biaya Operasional (gaji, THR, BPJS, sewa, penyusutan mesin, listrik/air, internet, pemeliharaan, makan karyawan, keamanan, pemborong) dan Biaya Adum (sisanya) agar formatnya sama dengan laporan Charshaf; total beban &amp; Laba Operasi tetap sama dengan sumber; (2) "Bruto" = akun 4-4000 Penjualan sebelum diskon; tidak ada akun retur penjualan; (3) Penjualan di finance report (basis jurnal) lebih besar dari total penjualan harian di page Penjualan, karena page Penjualan hanya mencakup file harian 4 channel yang ada di folder 05 Penjualan Rashawl; (4) akun 6-6046 Beban Lain-lain Prive ikut dihitung di Biaya Adum — pada bulan tampil nilainya ${fmtRpFull(prvT)}, sehingga Laba Bersih tanpa prive = ${fmtRpFull(lbT+prvT)}; (5) klasifikasi biaya variabel vs tetap adalah penilaian saya berdasarkan sifat akun dan bisa diubah per akun di tabel rincian.`;
+}
+
+/* ================= Init ================= */
+initChannelFilter();
+buildProductPanel();
+render();
+renderIncome();
+initKasDateInputs();
+renderKasBank();
+initLrControls();
+renderLR();
+
+
+
+})();
+
+</script>
+</body>
+</html>
