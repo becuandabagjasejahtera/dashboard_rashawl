@@ -41,7 +41,7 @@
   .app{display:flex; min-height:100vh;}
   .sidebar{
     width:230px; flex-shrink:0;
-    background:var(--moss-dark);
+    background:var(--soft); /* sidebar hitam soft */
     color:#EFEAE0;
     display:flex; flex-direction:column;
     position:sticky; top:0; height:100vh;
@@ -50,23 +50,23 @@
     padding:26px 22px 18px 22px;
     border-bottom:1px solid rgba(239,234,224,.12);
   }
-  .brand .kicker{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#B9CBC2; margin-bottom:4px;}
+  .brand .kicker{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#BDBDBD; margin-bottom:4px;}
   .brand h1{font-size:19px; margin:0; font-weight:800; line-height:1.25;}
   .nav{padding:16px 12px; flex:1;}
   .nav button{
     display:flex; align-items:center; gap:10px;
     width:100%; text-align:left; padding:11px 14px; margin-bottom:4px;
     background:transparent; border:none; border-radius:10px;
-    color:#DCE6DF; font-size:14.5px; font-weight:600; cursor:pointer;
+    color:#E2E2E2; font-size:14.5px; font-weight:600; cursor:pointer;
     font-family:inherit;
     transition:background .15s ease;
   }
   .nav button:hover{background:rgba(239,234,224,.08);}
-  .nav button.active{background:#EFEAE0; color:var(--moss-dark);}
+  .nav button.active{background:#EFEAE0; color:var(--soft);}
   .nav .dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.55;flex-shrink:0;}
-  .sidebar-foot{padding:16px 22px 20px; font-size:11.5px; color:#9EB2A8; border-top:1px solid rgba(239,234,224,.1);}
-  .sidebar .chip{background:rgba(239,234,224,.08); border-color:rgba(239,234,224,.18); color:#DCE6DF;}
-  .sidebar .chip.active{background:#EFEAE0; border-color:#EFEAE0; color:var(--moss-dark);}
+  .sidebar-foot{padding:16px 22px 20px; font-size:11.5px; color:#A8A8A8; border-top:1px solid rgba(239,234,224,.1);}
+  .sidebar .chip{background:rgba(239,234,224,.08); border-color:rgba(239,234,224,.18); color:#E2E2E2;}
+  .sidebar .chip.active{background:#EFEAE0; border-color:#EFEAE0; color:var(--soft);}
 
   .main{flex:1; min-width:0; padding:26px 32px 60px;}
   .topbar{display:flex; justify-content:space-between; align-items:flex-start; gap:24px; margin-bottom:22px; flex-wrap:wrap;}
@@ -213,7 +213,7 @@
       <button class="nav-btn" data-page="lr" style="display:none"><span class="dot"></span> Laba Rugi</button><!-- Laba Rugi disembunyikan sementara -->
     </nav>
     <div style="padding:0 16px 14px;">
-      <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:#9EB2A8; font-weight:700; margin-bottom:8px;">Channel Penjualan</div>
+      <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:#A8A8A8; font-weight:700; margin-bottom:8px;">Channel Penjualan</div>
       <div class="chips" id="channelChips"></div>
     </div>
     <div class="sidebar-foot" id="sidebarFoot">Memuat data…</div>
