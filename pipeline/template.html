@@ -211,6 +211,45 @@
   .lr-table .mstart{border-left:2px solid #CFCABA;}
   .lr-table th.mgrp{text-align:center; border-bottom:1px solid var(--line);}
 
+  /* ---------- Kalender Cash In / Out ---------- */
+  .cal-layout{display:grid; grid-template-columns:330px minmax(0,1fr); gap:20px; align-items:start;}
+  @media (max-width:1100px){ .cal-layout{grid-template-columns:1fr;} }
+  .cal-box{border:1px solid var(--line); border-radius:12px; padding:14px 14px 12px;}
+  .cal-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+  .cal-nav div{font-weight:800; font-size:14.5px;}
+  .cal-nav button{width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:#fff; cursor:pointer; font-size:17px; line-height:1; color:var(--ink);}
+  .cal-nav button:disabled{opacity:.35; cursor:default;}
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px 4px; text-align:center;}
+  .cal-grid .dow{font-size:11px; color:var(--muted); font-weight:700; padding-bottom:4px;}
+  .cal-day{width:38px; height:38px; margin:0 auto; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:700; border:1.5px solid transparent; background:transparent; color:#B9B6AC; cursor:default; font-family:inherit;}
+  .cal-day.has{background:#ECECEC; color:var(--soft); cursor:pointer;}
+  .cal-day.has:hover{border-color:var(--soft);}
+  .cal-day.today{border-color:var(--gold);}
+  .cal-day.sel{background:var(--soft); color:#fff;}
+  .cal-legend{display:flex; gap:14px; font-size:11.5px; color:var(--muted); margin-top:12px; flex-wrap:wrap;}
+  .cal-legend i{display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:5px; vertical-align:-1px;}
+  .cal-legend .lg-in{background:#ECECEC; border:1px solid #CFCFCF;}
+  .cal-legend .lg-sel{background:var(--soft);}
+  .cal-month{margin-top:12px; padding-top:10px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); line-height:1.7;}
+  .cal-month b{color:var(--ink);}
+  .cal-day-title{font-size:20px; font-weight:800; color:var(--soft);}
+  .cal-day-sub{font-size:12px; color:var(--muted); margin:2px 0 14px;}
+  .cal-cards{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-bottom:16px;}
+  @media (max-width:1300px){ .cal-cards{grid-template-columns:repeat(3,minmax(0,1fr));} }
+  .cal-card{border:1px solid var(--line); border-radius:12px; padding:12px 14px;}
+  .cal-card .l{font-size:11.5px; color:var(--muted); font-weight:600;}
+  .cal-card .v{font-size:17px; white-space:nowrap; font-weight:800; margin:4px 0 2px; font-family:'JetBrains Mono',monospace;}
+  .cal-card .s{font-size:11px; color:var(--muted);}
+  .v.in{color:var(--good);} .v.out{color:var(--danger);}
+  .cal-tx-head{font-weight:800; font-size:13.5px; margin-bottom:8px;}
+  .cal-toggle{font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px; cursor:pointer;}
+  td.ket{white-space:normal; min-width:180px;}
+  .cal-detail td.wrap{white-space:normal;}
+  .cal-detail table{font-size:12.3px;}
+  #calAccount{max-width:300px;}
+  td.out{color:var(--danger);} td.in{color:var(--good);}
+  .acc-tag{font-size:11.5px; font-weight:700;}
 </style>
 </head>
 <body>
@@ -467,6 +506,47 @@
         </div>
       </div>
 
+      <div class="panel cal-panel">
+        <div class="panel-head">
+          <div>
+            <h3>Cash In / Out Harian</h3>
+            <div class="phint">Pilih tanggal di kalender untuk melihat transaksi Buku Kas &amp; Bank hari itu · tidak terpengaruh filter rentang tanggal</div>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <select class="dropdown" id="calAccount"></select>
+            <label class="cal-toggle"><input type="checkbox" id="calHideTransfer"> Sembunyikan pindah buku antar rekening</label>
+          </div>
+        </div>
+        <div class="cal-layout">
+          <div class="cal-box">
+            <div class="cal-nav">
+              <button type="button" id="calPrev" aria-label="Bulan sebelumnya">‹</button>
+              <div id="calTitle"></div>
+              <button type="button" id="calNext" aria-label="Bulan berikutnya">›</button>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+            <div class="cal-legend">
+              <span><i class="lg-in"></i>Ada transaksi</span>
+              <span><i class="lg-sel"></i>Tanggal dipilih</span>
+            </div>
+            <div class="cal-month" id="calMonthSum"></div>
+          </div>
+          <div class="cal-detail">
+            <div class="cal-day-title" id="calDayTitle"></div>
+            <div class="cal-day-sub" id="calDaySub"></div>
+            <div class="cal-cards" id="calCards"></div>
+            <div class="cal-tx-head">Buku Kas &amp; Bank</div>
+            <div class="table-scroll" style="max-height:520px;">
+              <table>
+                <thead><tr><th>Rekening</th><th>No Ref</th><th>Keterangan</th><th>Akun Lawan</th><th class="num">Debit</th><th class="num">Kredit</th></tr></thead>
+                <tbody id="calTxBody"></tbody>
+                <tfoot id="calTxFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="grid-2 kas-pair">
       <div class="panel">
         <div class="panel-head">
@@ -640,6 +720,7 @@ const RAW_KASBANK = JSON.parse(document.getElementById('kasbank-data').textConte
 const KASBANK = {
   meta: RAW_KASBANK.meta,
   account_daily: fromCompact(RAW_KASBANK.account_daily),
+  tx: fromCompact(RAW_KASBANK.tx),
 };
 
 const RAW_LR = JSON.parse(document.getElementById('lr-data').textContent);
@@ -1275,6 +1356,95 @@ function renderKasSaldoBulanChart(){
   };
   if(kasSaldoBulanChart){ kasSaldoBulanChart.data=cfg.data; kasSaldoBulanChart.update(); } else { kasSaldoBulanChart = new Chart(ctx, cfg); }
 }
+
+/* ================= Kalender Cash In / Out ================= */
+const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const accShort = a => (a.split('|')[1]||a).trim();
+const isTransfer = r => /^1\.1-[12]-/.test(r.akun);
+const TX_BY_DATE = {};
+KASBANK.tx.forEach(r=>{ (TX_BY_DATE[r.date]=TX_BY_DATE[r.date]||[]).push(r); });
+const TX_DATES = Object.keys(TX_BY_DATE).sort();
+let calSel = TX_DATES[TX_DATES.length-1];
+let calMonth = calSel.slice(0,7);
+let calAcc = 'all', calHideTr = false;
+const escH = v => String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtJt = v => { const a=Math.abs(v); const t = a>=1e9 ? (a/1e9).toLocaleString('id-ID',{maximumFractionDigits:2})+' M' : a>=1e6 ? (a/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt' : a>=1e3 ? (a/1e3).toLocaleString('id-ID',{maximumFractionDigits:0})+' rb' : a.toLocaleString('id-ID'); return v<0 ? '('+t+')' : t; };
+function calTxFor(d){
+  return (TX_BY_DATE[d]||[]).filter(r=> (calAcc==='all'||r.account===calAcc) && !(calHideTr && isTransfer(r)));
+}
+function saldoEod(d, accs){
+  let s=0;
+  accs.forEach(a=>{
+    const m=KAS_BY_ACCOUNT[a]; if(!m) return;
+    let x=d; if(x>KAS_DATE_MAX) x=KAS_DATE_MAX;
+    if(x<KAS_DATE_MIN) return;
+    const r=m[x]; if(r) s+=r.saldo_eod;
+  });
+  return s;
+}
+function renderCalendar(){
+  const [y,m] = calMonth.split('-').map(Number);
+  document.getElementById('calTitle').textContent = `${BULAN[m-1].slice(0,3)} ${y}`;
+  const first = new Date(Date.UTC(y,m-1,1)); const nDays = new Date(Date.UTC(y,m,0)).getUTCDate();
+  const lead = (first.getUTCDay()+6)%7; // Senin = kolom pertama
+  const grid = document.getElementById('calGrid');
+  let h = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(d=>`<div class="dow">${d}</div>`).join('');
+  for(let i=0;i<lead;i++) h+='<div></div>';
+  const now=new Date(); const todayStr=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  let mIn=0,mOut=0,mN=0,mDays=0;
+  for(let d=1; d<=nDays; d++){
+    const ds = `${calMonth}-${String(d).padStart(2,'0')}`;
+    const tx = calTxFor(ds); const has = tx.length>0;
+    if(has){ mDays++; mN+=tx.length; tx.forEach(r=>{ mIn+=r.debit; mOut+=r.kredit; }); }
+    const cls = ['cal-day', has?'has':'', ds===calSel?'sel':'', ds===todayStr?'today':''].join(' ');
+    h += `<div><button type="button" class="${cls}" data-d="${ds}" ${has?'':'disabled'} title="${has? tx.length+' transaksi':'Tidak ada transaksi'}">${d}</button></div>`;
+  }
+  grid.innerHTML = h;
+  grid.querySelectorAll('.cal-day.has').forEach(b=>b.onclick=()=>{ calSel=b.dataset.d; renderCalendar(); renderCalDetail(); });
+  const minM = TX_DATES[0].slice(0,7), maxM = TX_DATES[TX_DATES.length-1].slice(0,7);
+  document.getElementById('calPrev').disabled = calMonth<=minM;
+  document.getElementById('calNext').disabled = calMonth>=maxM;
+  document.getElementById('calMonthSum').innerHTML =
+    `Total ${BULAN[m-1]} ${y}: <b>${fmtNum(mN)}</b> transaksi di <b>${mDays}</b> hari<br>Masuk <b style="color:var(--good)">Rp${fmtNum(Math.round(mIn))}</b> · Keluar <b style="color:var(--danger)">Rp${fmtNum(Math.round(mOut))}</b>`;
+}
+function renderCalDetail(){
+  const d = calSel; const dt = new Date(d+'T00:00:00Z');
+  document.getElementById('calDayTitle').textContent = `${HARI[dt.getUTCDay()]}, ${dt.getUTCDate()} ${BULAN[dt.getUTCMonth()].slice(0,3)} ${dt.getUTCFullYear()}`;
+  const accs = calAcc==='all' ? KAS_ACCOUNTS : [calAcc];
+  document.getElementById('calDaySub').textContent = (calAcc==='all' ? 'Semua rekening' : accShort(calAcc)) + (calHideTr ? ' · tanpa pindah buku antar rekening' : ' · termasuk pindah buku antar rekening');
+  const tx = calTxFor(d).slice().sort((a,b)=> a.account.localeCompare(b.account) || (b.debit-a.debit) || (b.kredit-a.kredit));
+  const tin = tx.reduce((s,r)=>s+r.debit,0), tout = tx.reduce((s,r)=>s+r.kredit,0);
+  const nIn = tx.filter(r=>r.debit>0).length, nOut = tx.filter(r=>r.kredit>0).length;
+  const sAwal = saldoEod(prevDateStr(d), accs), sAkhir = saldoEod(d, accs);
+  const card=(l,v,s,cls='')=>`<div class="cal-card"><div class="l">${l}</div><div class="v ${cls}">${v}</div><div class="s">${s}</div></div>`;
+  document.getElementById('calCards').innerHTML =
+    card('Buku Kas · masuk', fmtJt(tin), `${nIn} transaksi`, tin>0?'in':'') +
+    card('Buku Kas · keluar', fmtJt(-tout), `${nOut} transaksi`, tout>0?'out':'') +
+    card('Arus kas bersih', fmtJt(tin-tout), 'masuk − keluar', tin-tout<0?'out':(tin-tout>0?'in':'')) +
+    card('Saldo awal hari', fmtJt(sAwal), calAcc==='all'?'semua rekening':accShort(calAcc)) +
+    card('Saldo akhir hari', fmtJt(sAkhir), calAcc==='all'?'semua rekening':accShort(calAcc));
+  const body = document.getElementById('calTxBody');
+  body.innerHTML = tx.length ? tx.map(r=>`<tr>
+      <td class="acc-tag wrap" style="min-width:110px;">${escH(accShort(r.account))}</td>
+      <td class="wrap" style="font-size:11.5px; min-width:90px;">${escH(r.ref)}</td>
+      <td class="ket">${escH(r.ket)}${r.catatan && r.catatan!=='-' ? ` <span style="color:var(--muted)">· ${escH(r.catatan)}</span>`:''}</td>
+      <td class="wrap" style="color:var(--muted); font-size:11.5px; min-width:120px;">${escH(accShort(r.akun||'-'))}</td>
+      <td class="num in">${r.debit? fmtRpFull(r.debit):'–'}</td>
+      <td class="num out">${r.kredit? '('+fmtRpFull(r.kredit).replace('Rp','')+')':'–'}</td></tr>`).join('')
+    : '<tr><td colspan="6" style="padding:16px; color:var(--muted);">Tidak ada transaksi pada tanggal ini.</td></tr>';
+  document.getElementById('calTxFoot').innerHTML = tx.length ? `<tr><td colspan="4" style="font-weight:800;">Total (${tx.length} transaksi)</td><td class="num in" style="font-weight:800;">${fmtRpFull(tin)}</td><td class="num out" style="font-weight:800;">(${fmtRpFull(tout).replace('Rp','')})</td></tr>` : '';
+}
+(function initCal(){
+  const sel = document.getElementById('calAccount');
+  sel.innerHTML = '<option value="all">Semua rekening</option>' + KAS_ACCOUNTS.map(a=>`<option value="${escH(a)}">${escH(a)}</option>`).join('');
+  sel.onchange = ()=>{ calAcc = sel.value; renderCalendar(); renderCalDetail(); };
+  document.getElementById('calHideTransfer').onchange = (e)=>{ calHideTr = e.target.checked; renderCalendar(); renderCalDetail(); };
+  const shift = k=>{ const [y,m]=calMonth.split('-').map(Number); const dt=new Date(Date.UTC(y,m-1+k,1)); calMonth=dt.toISOString().slice(0,7); renderCalendar(); };
+  document.getElementById('calPrev').onclick=()=>shift(-1);
+  document.getElementById('calNext').onclick=()=>shift(1);
+  renderCalendar(); renderCalDetail();
+})();
 
 function renderKasBank(){
   renderKasTable();

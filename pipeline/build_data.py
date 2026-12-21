@@ -72,6 +72,7 @@ print(g.groupby('Channel')[['Netto (Rp)','Bruto (Rp)','Qty Terjual (pcs)','mdr']
 wb=openpyxl.load_workbook(D+'cashbank.xlsx',read_only=True,data_only=True)
 SHEETS=[('Petty Cash','1.1-2-1 | BCA Petty Cash (Rek 0860296152)'),('Rek CV','1.1-2-2 | BCA Rek CV 777-4160001'),('Rek Online','1.1-2-3 | BCA Rek Online'),('Renni','1.1-2-4 | Rek Renni Andriani'),('Kas Besar','1.1-1-2 | Kas Besar')]
 tx=collections.defaultdict(lambda: collections.defaultdict(lambda:[0.0,0.0]))
+txrows=[]
 lastsaldo={}
 for sh,acc in SHEETS:
     rows=list(wb[sh].iter_rows(values_only=True))[2:]
@@ -79,6 +80,8 @@ for sh,acc in SHEETS:
         if not isinstance(r[0],datetime.datetime): continue
         d=r[0].strftime('%Y-%m-%d'); dv=r[4] if isinstance(r[4],(int,float)) else 0; kv=r[5] if isinstance(r[5],(int,float)) else 0
         tx[acc][d][0]+=dv; tx[acc][d][1]+=kv
+        if (r[7] or '')!='Saldo Awal' and (dv or kv):
+            txrows.append([d,acc,str(r[1] or '').strip(),str(r[2] or '').strip(),str(r[8] or '').strip(),str(r[7] or '').strip(),round(dv,2),round(kv,2)])
         if isinstance(r[6],(int,float)): lastsaldo[acc]=r[6]
 accs=[a for _,a in SHEETS]; accs=sorted(accs)
 alld=[d for a in accs for d in tx[a]]
@@ -91,7 +94,7 @@ for a in accs:
         dv,kv=tx[a].get(d,[0,0]); s+=dv-kv
         kr.append([d,a,round(dv,2),round(kv,2),round(s,2)])
     print(a,'calc',round(s,2),'sheet',lastsaldo.get(a))
-json.dump({"meta":{"date_min":dmin,"date_max":dmax,"accounts":accs},"account_daily":{"cols":["date","account","debit","kredit","saldo_eod"],"rows":kr}},open('pipeline/kas.json','w'),separators=(',',':'))
+json.dump({"meta":{"date_min":dmin,"date_max":dmax,"accounts":accs},"account_daily":{"cols":["date","account","debit","kredit","saldo_eod"],"rows":kr},"tx":{"cols":["date","account","ref","ket","akun","catatan","debit","kredit"],"rows":txrows}},open('pipeline/kas.json','w'),separators=(',',':'))
 
 # ---------------- LABA RUGI ----------------
 ws=openpyxl.load_workbook(D+'fin.xlsx',read_only=True,data_only=True)['Laba Rugi']
