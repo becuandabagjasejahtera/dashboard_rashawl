@@ -201,6 +201,35 @@
   .lr-table .mstart{border-left:2px solid #CFCABA;}
   .lr-table th.mgrp{text-align:center; border-bottom:1px solid var(--line);}
 
+  /* ================= Card, chart & tabel: background abu tua ================= */
+  .filterbar, .kpi, .panel, .multiselect-panel{
+    --ink:#F2F2F2; --muted:#B5B5B5; --line:#4F4F4F; --good:#7BC8A4; --danger:#F08A76;
+    --moss:#7BC8A4; --gold:#E2B062; --sky:#86B6D6; --clay:#E59A78;
+    background:#3A3A3A; color:var(--ink); border-color:#3A3A3A;
+    box-shadow:0 1px 2px rgba(0,0,0,.12), 0 6px 18px rgba(0,0,0,.10);
+    color-scheme:dark;
+  }
+  .kpi .bar{background:#8A8A8A!important;}
+  .filterbar .chip{background:#2F2F2F; border-color:#555; color:#E6E6E6;}
+  .filterbar .chip.active{background:#F2F2F2; border-color:#F2F2F2; color:#2B2B2B;}
+  .filterbar select.dropdown, .filterbar input.textinput, .panel select.dropdown, .panel input.textinput,
+  .multiselect-btn{background:#2F2F2F; color:#F2F2F2; border-color:#555;}
+  .ms-row:hover{background:#474747;}
+  .linklike{color:#86B6D6;}
+  .seg{background:#2F2F2F;}
+  .seg button.active{background:#555; color:#F2F2F2; box-shadow:none;}
+  .panel tbody td{border-bottom-color:#474747;}
+  .panel tbody tr:hover{background:#424242;}
+  .panel .table-scroll{border-color:#4F4F4F;}
+  .panel .table-scroll thead th{background:#3A3A3A;}
+  .panel tfoot td{border-top-color:#4F4F4F;}
+  .lr-table td:first-child, .lr-table th:first-child{background:#3A3A3A;}
+  .lr-table tr.lr-sec td{background:#2F2F2F; color:#F2F2F2;}
+  .lr-table tr.lr-sub td{background:#404040;}
+  .lr-table tr.lr-res td{background:#33463F;}
+  .lr-table tr.lr-res.neg td{background:#4A3430;}
+  .lr-table .mstart{border-left-color:#5A5A5A;}
+  .panel ::-webkit-scrollbar-thumb{background:#5A5A5A;}
 </style>
 </head>
 <body>
@@ -598,6 +627,8 @@
 <script>
 (function(){
 "use strict";
+Chart.defaults.color = '#D0D0D0';
+Chart.defaults.borderColor = 'rgba(255,255,255,.10)';
 const RAW_DATA = JSON.parse(document.getElementById('dashboard-data').textContent);
 let COGS = 0; // Rp per pcs, diisi lewat filter "COGS / pcs"
 
@@ -661,7 +692,7 @@ let dateFromIncome = DATE_MIN, dateToIncome = DATE_MAX;
 let granularity = 'day';
 let selectedChannel = 'all'; // 'all' | salah satu channel
 const CHANNELS = DATA.meta.channels; // ['Store Mangga','Store Rancakendal','Store PVJ','Online PVJ','Online WhatsApp']
-const CH_COLORS = {'Store Mangga':'#7C4DFF','Store Rancakendal':'#1F5E4D','Store PVJ':'#C68A2E','Online PVJ':'#3E6E8E','Online WhatsApp':'#B4552F'};
+const CH_COLORS = {'Store Mangga':'#A48BFF','Store Rancakendal':'#5FB39A','Store PVJ':'#E2B062','Online PVJ':'#6FA3C7','Online WhatsApp':'#E08A5E'};
 
 document.getElementById('sidebarFoot').textContent =
   `Periode data: ${dateLabel(DATE_MIN)} – ${dateLabel(DATE_MAX)} · ${fmtNum(DATA.meta.n_orders)} transaksi · ${DATA.meta.n_products} produk · ${CHANNELS.length} channel`;
@@ -840,15 +871,15 @@ function renderTrendChart(){
   const cfg = {
     type:'line',
     data:{ labels, datasets:[
-      {label:'Netto', data:netto, borderColor:'#1F5E4D', backgroundColor:'rgba(31,94,77,.08)', tension:.3, fill:true, pointRadius: labels.length>40?0:3},
-      {label:'Gross Profit', data:gp, borderColor:'#C68A2E', backgroundColor:'rgba(198,138,46,.06)', tension:.3, fill:true, pointRadius: labels.length>40?0:3},
-      {label:'Contribution Margin', data:cm, borderColor:'#3E6E8E', backgroundColor:'rgba(62,110,142,.08)', tension:.3, fill:true, pointRadius: labels.length>40?0:3},
+      {label:'Netto', data:netto, borderColor:'#5FB39A', backgroundColor:'rgba(95,179,154,.12)', tension:.3, fill:true, pointRadius: labels.length>40?0:3},
+      {label:'Gross Profit', data:gp, borderColor:'#E2B062', backgroundColor:'rgba(226,176,98,.08)', tension:.3, fill:true, pointRadius: labels.length>40?0:3},
+      {label:'Contribution Margin', data:cm, borderColor:'#6FA3C7', backgroundColor:'rgba(111,163,199,.10)', tension:.3, fill:true, pointRadius: labels.length>40?0:3},
     ]},
     options:{
       responsive:true, maintainAspectRatio:false,
       interaction:{mode:'index', intersect:false},
       plugins:{ legend:{position:'top', labels:{boxWidth:10, font:{size:11}}}, tooltip:{callbacks:{ label:(c)=>` ${c.dataset.label}: ${fmtRpFull(c.parsed.y)}` }} },
-      scales:{ y:{ ticks:{ callback:(v)=>fmtRp(v), font:{size:10.5} }, grid:{color:'#EEEBE0'} }, x:{ ticks:{ font:{size:10.5}, maxRotation:0, autoSkip:true, maxTicksLimit:14 }, grid:{display:false} } }
+      scales:{ y:{ ticks:{ callback:(v)=>fmtRp(v), font:{size:10.5} }, grid:{color:'rgba(255,255,255,.08)'} }, x:{ ticks:{ font:{size:10.5}, maxRotation:0, autoSkip:true, maxTicksLimit:14 }, grid:{display:false} } }
     }
   };
   if(trendChart){ trendChart.data=cfg.data; trendChart.update(); } else { trendChart = new Chart(ctx, cfg); }
@@ -937,7 +968,7 @@ function renderTopCityTable(){
 
 /* ================= Metode pembayaran (bar hitam soft) ================= */
 const PAY_KEYS = [['cash','Cash'],['qris','QRIS'],['debet_bca','Debet BCA'],['debet_mandiri','Debet Mandiri'],['kredit','Kartu Kredit'],['transfer','Transfer']];
-const SOFT_SHADES = ['#2B2B2B','#4A4A4A','#696969','#888888','#A7A7A7','#C6C6C6'];
+const SOFT_SHADES = ['#F5F5F5','#D9D9D9','#BDBDBD','#A1A1A1','#858585','#6C6C6C'];
 let payChart = null, payGran = 'total';
 function renderPayChart(){
   const rows = filteredPayDaily();
@@ -945,10 +976,10 @@ function renderPayChart(){
   if(payGran==='total'){
     const tot = PAY_KEYS.map(([k])=>rows.reduce((s,r)=>s+r[k],0));
     const all = tot.reduce((a,b)=>a+b,0)||1;
-    cfg = { type:'bar', data:{ labels:PAY_KEYS.map(x=>x[1]), datasets:[{label:'Diterima', data:tot, backgroundColor:'#2B2B2B', borderRadius:4}] },
+    cfg = { type:'bar', data:{ labels:PAY_KEYS.map(x=>x[1]), datasets:[{label:'Diterima', data:tot, backgroundColor:'#E6E6E6', borderRadius:4}] },
       options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
         plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` ${fmtRpFull(c.parsed.x)} (${fmtPct(c.parsed.x/all*100)})`}} },
-        scales:{ x:{ticks:{callback:v=>fmtRp(v), font:{size:10.5}}, grid:{color:'#EEEBE0'}}, y:{ticks:{font:{size:11.5}}, grid:{display:false}} } } };
+        scales:{ x:{ticks:{callback:v=>fmtRp(v), font:{size:10.5}}, grid:{color:'rgba(255,255,255,.08)'}}, y:{ticks:{font:{size:11.5}}, grid:{display:false}} } } };
   } else {
     const byM = {};
     rows.forEach(r=>{ const m=r.date.slice(0,7); const t=byM[m]=byM[m]||{}; PAY_KEYS.forEach(([k])=>t[k]=(t[k]||0)+r[k]); });
@@ -956,7 +987,7 @@ function renderPayChart(){
     cfg = { type:'bar', data:{ labels:months.map(monthLabel), datasets: PAY_KEYS.map(([k,l],i)=>({label:l, data:months.map(m=>byM[m][k]), backgroundColor:SOFT_SHADES[i], stack:'p'})) },
       options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
         plugins:{ legend:{position:'top', labels:{boxWidth:10, font:{size:11}}}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtRpFull(c.parsed.y)}`}} },
-        scales:{ y:{stacked:true, ticks:{callback:v=>fmtRp(v), font:{size:10.5}}, grid:{color:'#EEEBE0'}}, x:{stacked:true, ticks:{font:{size:10.5}}, grid:{display:false}} } } };
+        scales:{ y:{stacked:true, ticks:{callback:v=>fmtRp(v), font:{size:10.5}}, grid:{color:'rgba(255,255,255,.08)'}}, x:{stacked:true, ticks:{font:{size:10.5}}, grid:{display:false}} } } };
   }
   if(payChart){ payChart.destroy(); }
   payChart = new Chart(document.getElementById('payChart'), cfg);
@@ -999,7 +1030,7 @@ function renderChannelDonut(){
   const ctx = document.getElementById('channelDonut');
   const cfg = {
     type:'doughnut',
-    data:{ labels, datasets:[{ data:values, backgroundColor:palette, borderWidth:2, borderColor:'#fff' }] },
+    data:{ labels, datasets:[{ data:values, backgroundColor:palette, borderWidth:2, borderColor:'#3A3A3A' }] },
     options:{
       responsive:true, maintainAspectRatio:false,
       plugins:{
@@ -1013,7 +1044,7 @@ function renderChannelDonut(){
   const legend = document.getElementById('channelDonutLegend');
   legend.innerHTML = labels.map((l,i)=>{
     const p = pct(values[i], total);
-    return `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 2px; font-size:12.5px; border-bottom:1px solid #EEEBE0;">
+    return `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 2px; font-size:12.5px; border-bottom:1px solid #4A4A4A;">
       <span style="display:flex; align-items:center; gap:7px;"><span style="width:9px;height:9px;border-radius:50%;background:${palette[i]};display:inline-block;"></span>${l}</span>
       <span style="font-weight:700;">${fmtRpFull(values[i])} <span style="color:var(--muted); font-weight:600;">(${fmtPct(p)})</span></span>
     </div>`;
@@ -1030,7 +1061,7 @@ function renderIncomeKpis(){
     {label:'Settlement', val:fmtRp(t.settlement), color:'var(--sky)'},
     {label:'MDR QRIS (0,7%)', val:fmtRp(t.mdr_qris), color:'var(--clay)'},
     {label:'MDR Debet (0,15%)', val:fmtRp(t.mdr_debet), color:'var(--gold)'},
-    {label:'MDR Kartu Kredit (2%)', val:fmtRp(t.mdr_kredit), color:'#7C4DFF'},
+    {label:'MDR Kartu Kredit (2%)', val:fmtRp(t.mdr_kredit), color:'#A48BFF'},
     {label:'Ongkir Ditagihkan', val:fmtRp(t.ongkir), color:'var(--muted)'},
   ];
   const grid = document.getElementById('incomeKpiGrid');
@@ -1062,13 +1093,13 @@ function renderIncomeCharts(){
   const cfg1 = {
     type:'bar',
     data:{ labels, datasets:[
-      {label:'Total Pendapatan', data:pend, backgroundColor:'#2B2B2B', borderRadius:4},
+      {label:'Total Pendapatan', data:pend, backgroundColor:'#E6E6E6', borderRadius:4},
       {label:'Total Biaya (MDR)', data:biaya, backgroundColor:'#9A9A9A', borderRadius:4},
-      {type:'line', label:'Settlement', data:settle, borderColor:'#C68A2E', backgroundColor:'#C68A2E', tension:.3},
+      {type:'line', label:'Settlement', data:settle, borderColor:'#E2B062', backgroundColor:'#E2B062', tension:.3},
     ]},
     options:{ responsive:true, maintainAspectRatio:false,
       plugins:{legend:{position:'top', labels:{boxWidth:10,font:{size:11}}}, tooltip:{callbacks:{label:(c)=>` ${c.dataset.label}: ${fmtRpFull(c.parsed.y)}`}}},
-      scales:{ y:{ticks:{callback:(v)=>fmtRp(v), font:{size:10.5}}, grid:{color:'#EEEBE0'}}, x:{ticks:{font:{size:10.5}}, grid:{display:false}} }
+      scales:{ y:{ticks:{callback:(v)=>fmtRp(v), font:{size:10.5}}, grid:{color:'rgba(255,255,255,.08)'}}, x:{ticks:{font:{size:10.5}}, grid:{display:false}} }
     }
   };
   if(incomeTrendChart){ incomeTrendChart.data=cfg1.data; incomeTrendChart.update(); } else { incomeTrendChart=new Chart(ctx1, cfg1); }
@@ -1077,7 +1108,7 @@ function renderIncomeCharts(){
   const feeLabels=['MDR QRIS (0,7%)','MDR Debet BCA/Mandiri (0,15%)','MDR Kartu Kredit (2%)'];
   const feeVals=[t.mdr_qris,t.mdr_debet,t.mdr_kredit].map(v=>Math.abs(v));
   const ctx2 = document.getElementById('feeCompChart');
-  const cfg2 = { type:'doughnut', data:{ labels:feeLabels, datasets:[{ data:feeVals, backgroundColor:['#1F5E4D','#C68A2E','#3E6E8E','#B4552F','#8E24AA'] }] },
+  const cfg2 = { type:'doughnut', data:{ labels:feeLabels, datasets:[{ data:feeVals, backgroundColor:['#5FB39A','#E2B062','#6FA3C7','#E08A5E','#C77DDB'] }] },
     options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right', labels:{boxWidth:10,font:{size:11}}}, tooltip:{callbacks:{label:(c)=>` ${c.label}: ${fmtRpFull(c.raw)}`}}} } };
   if(feeCompChart){ feeCompChart.data=cfg2.data; feeCompChart.update(); } else { feeCompChart=new Chart(ctx2, cfg2); }
 }
@@ -1215,21 +1246,21 @@ function renderKasDebitKreditChart(){
   const cfg = {
     type:'line',
     data:{ labels, datasets:[
-      {label:'Debit', data:debitSeries, borderColor:'#1F5E4D', backgroundColor:'rgba(31,94,77,.08)', tension:.25, fill:true, pointRadius:3},
-      {label:'Kredit', data:kreditSeries, borderColor:'#B3402C', backgroundColor:'rgba(179,64,44,.08)', tension:.25, fill:true, pointRadius:3},
+      {label:'Debit', data:debitSeries, borderColor:'#5FB39A', backgroundColor:'rgba(95,179,154,.12)', tension:.25, fill:true, pointRadius:3},
+      {label:'Kredit', data:kreditSeries, borderColor:'#E07A66', backgroundColor:'rgba(224,122,102,.10)', tension:.25, fill:true, pointRadius:3},
     ]},
     options:{
       responsive:true, maintainAspectRatio:false,
       interaction:{mode:'index', intersect:false},
       plugins:{ legend:{position:'top', labels:{boxWidth:10, font:{size:11}}}, tooltip:{callbacks:{ label:(c)=>` ${c.dataset.label}: ${fmtRpFull(c.parsed.y)}` }} },
-      scales:{ y:{ ticks:{ callback:(v)=>fmtRp(v), font:{size:10.5} }, grid:{color:'#EEEBE0'} }, x:{ ticks:{ font:{size:10.5} }, grid:{display:false} } }
+      scales:{ y:{ ticks:{ callback:(v)=>fmtRp(v), font:{size:10.5} }, grid:{color:'rgba(255,255,255,.08)'} }, x:{ ticks:{ font:{size:10.5} }, grid:{display:false} } }
     }
   };
   if(kasDebitKreditChart){ kasDebitKreditChart.data=cfg.data; kasDebitKreditChart.update(); } else { kasDebitKreditChart = new Chart(ctx, cfg); }
 }
 
 let kasSaldoBulanChart = null;
-const KAS_PALETTE = ['#1F5E4D','#C68A2E','#3E6E8E','#B4552F','#8E24AA','#00BFA5','#7C4DFF','#EC407A'];
+const KAS_PALETTE = ['#5FB39A','#E2B062','#6FA3C7','#E08A5E','#C77DDB','#00BFA5','#A48BFF','#EC407A'];
 function renderKasSaldoBulanChart(){
   const months = [];
   let cur = dateFromKas.slice(0,7);
@@ -1246,7 +1277,7 @@ function renderKasSaldoBulanChart(){
     return { label:acc.split('|')[1] ? acc.split('|')[1].trim() : acc, data, borderColor:KAS_PALETTE[i%KAS_PALETTE.length], backgroundColor:KAS_PALETTE[i%KAS_PALETTE.length], tension:.25, pointRadius:3, fill:false };
   });
   const totalData = months.map((m,idx)=> KAS_ACCOUNTS.reduce((s,acc)=> s + datasets.find(d=>d.label===(acc.split('|')[1]?acc.split('|')[1].trim():acc)).data[idx], 0));
-  datasets.push({ label:'Total Semua Akun', data:totalData, borderColor:'#132019', backgroundColor:'#132019', borderWidth:3, borderDash:[6,3], tension:.25, pointRadius:4, fill:false });
+  datasets.push({ label:'Total Semua Akun', data:totalData, borderColor:'#FFFFFF', backgroundColor:'#FFFFFF', borderWidth:3, borderDash:[6,3], tension:.25, pointRadius:4, fill:false });
   const labels = months.map(monthLabel);
 
   const ctx = document.getElementById('kasSaldoBulanChart');
@@ -1257,7 +1288,7 @@ function renderKasSaldoBulanChart(){
       responsive:true, maintainAspectRatio:false,
       interaction:{mode:'index', intersect:false},
       plugins:{ legend:{position:'top', labels:{boxWidth:10, font:{size:10.5}}}, tooltip:{callbacks:{ label:(c)=>` ${c.dataset.label}: ${fmtRpFull(c.parsed.y)}` }} },
-      scales:{ y:{ ticks:{ callback:(v)=>fmtRp(v), font:{size:10.5} }, grid:{color:'#EEEBE0'} }, x:{ ticks:{ font:{size:10.5} }, grid:{display:false} } }
+      scales:{ y:{ ticks:{ callback:(v)=>fmtRp(v), font:{size:10.5} }, grid:{color:'rgba(255,255,255,.08)'} }, x:{ ticks:{ font:{size:10.5} }, grid:{display:false} } }
     }
   };
   if(kasSaldoBulanChart){ kasSaldoBulanChart.data=cfg.data; kasSaldoBulanChart.update(); } else { kasSaldoBulanChart = new Chart(ctx, cfg); }
@@ -1535,13 +1566,13 @@ function renderLrCost(months, MP){
   const pm = f => months.map(m=> BR[m-1] ? f(m)/BR[m-1]*100 : 0);
   const mk = (label, data, color)=>({label, data, borderColor:color, backgroundColor:color, tension:.25, pointRadius:3, fill:false});
   const cfg = { type:'line', data:{ labels, datasets:[
-      mk('Biaya Variabel / Bruto', pm(m=>VAR[m-1]), '#B4552F'),
-      mk('Biaya Tetap / Bruto', pm(m=>FIX[m-1]), '#3E6E8E'),
-      mk('Margin Kontribusi / Bruto', pm(m=>MK[m-1]), '#C68A2E'),
-      mk('Laba Operasi / Bruto', pm(m=>LO[m-1]), '#1F5E4D') ]},
+      mk('Biaya Variabel / Bruto', pm(m=>VAR[m-1]), '#E08A5E'),
+      mk('Biaya Tetap / Bruto', pm(m=>FIX[m-1]), '#6FA3C7'),
+      mk('Margin Kontribusi / Bruto', pm(m=>MK[m-1]), '#E2B062'),
+      mk('Laba Operasi / Bruto', pm(m=>LO[m-1]), '#5FB39A') ]},
     options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
       plugins:{ legend:{position:'top', labels:{boxWidth:10,font:{size:11}}}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtPct(c.parsed.y)}`}} },
-      scales:{ y:{ticks:{callback:v=>v+'%', font:{size:10.5}}, grid:{color:'#EEEBE0'}}, x:{ticks:{font:{size:10.5}}, grid:{display:false}} } } };
+      scales:{ y:{ticks:{callback:v=>v+'%', font:{size:10.5}}, grid:{color:'rgba(255,255,255,.08)'}}, x:{ticks:{font:{size:10.5}}, grid:{display:false}} } } };
   if(lrCostChart){ lrCostChart.data=cfg.data; lrCostChart.update(); } else { lrCostChart = new Chart(document.getElementById('lrCostChart'), cfg); }
 
   // ---- reset chip
@@ -1652,19 +1683,19 @@ function renderLR(){
   const labels = months.map(m=>LR_MONTH_NAMES[m-1]+' 2026');
   const ds = (label,arr,color)=>({label, data:months.map(m=>arr[m-1]), borderColor:color, backgroundColor:color, tension:.25, pointRadius:3, fill:false});
   const cfg1 = { type:'line', data:{ labels, datasets:[
-      ds('Pendapatan', SM.pendapatan, '#1F5E4D'), ds('Laba Kotor', SM.laba_kotor, '#C68A2E'),
-      ds('Laba Operasi', SM.laba_operasi, '#3E6E8E'), ds('Laba Bersih', SM.laba_bersih, '#B4552F') ]},
+      ds('Pendapatan', SM.pendapatan, '#5FB39A'), ds('Laba Kotor', SM.laba_kotor, '#E2B062'),
+      ds('Laba Operasi', SM.laba_operasi, '#6FA3C7'), ds('Laba Bersih', SM.laba_bersih, '#E08A5E') ]},
     options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
       plugins:{ legend:{position:'top', labels:{boxWidth:10,font:{size:11}}}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtRpFull(c.parsed.y)}`}} },
-      scales:{ y:{ticks:{callback:v=>fmtRp(v), font:{size:10.5}}, grid:{color:'#EEEBE0'}}, x:{ticks:{font:{size:10.5}}, grid:{display:false}} } } };
+      scales:{ y:{ticks:{callback:v=>fmtRp(v), font:{size:10.5}}, grid:{color:'rgba(255,255,255,.08)'}}, x:{ticks:{font:{size:10.5}}, grid:{display:false}} } } };
   const pm = (num)=>months.map(m=> SM.pendapatan[m-1] ? num(m)/SM.pendapatan[m-1]*100 : 0);
   const cfg2 = { type:'line', data:{ labels, datasets:[
-      {label:'Gross Margin', data:pm(m=>SM.laba_kotor[m-1]), borderColor:'#C68A2E', backgroundColor:'#C68A2E', tension:.25, pointRadius:3, fill:false},
-      {label:'Operating Margin', data:pm(m=>SM.laba_operasi[m-1]), borderColor:'#3E6E8E', backgroundColor:'#3E6E8E', tension:.25, pointRadius:3, fill:false},
-      {label:'Net Margin', data:pm(m=>SM.laba_bersih[m-1]), borderColor:'#B4552F', backgroundColor:'#B4552F', tension:.25, pointRadius:3, fill:false} ]},
+      {label:'Gross Margin', data:pm(m=>SM.laba_kotor[m-1]), borderColor:'#E2B062', backgroundColor:'#E2B062', tension:.25, pointRadius:3, fill:false},
+      {label:'Operating Margin', data:pm(m=>SM.laba_operasi[m-1]), borderColor:'#6FA3C7', backgroundColor:'#6FA3C7', tension:.25, pointRadius:3, fill:false},
+      {label:'Net Margin', data:pm(m=>SM.laba_bersih[m-1]), borderColor:'#E08A5E', backgroundColor:'#E08A5E', tension:.25, pointRadius:3, fill:false} ]},
     options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
       plugins:{ legend:{position:'top', labels:{boxWidth:10,font:{size:11}}}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtPct(c.parsed.y)}`}} },
-      scales:{ y:{ticks:{callback:v=>v+'%', font:{size:10.5}}, grid:{color:'#EEEBE0'}}, x:{ticks:{font:{size:10.5}}, grid:{display:false}} } } };
+      scales:{ y:{ticks:{callback:v=>v+'%', font:{size:10.5}}, grid:{color:'rgba(255,255,255,.08)'}}, x:{ticks:{font:{size:10.5}}, grid:{display:false}} } } };
   if(lrTrendChart){ lrTrendChart.data=cfg1.data; lrTrendChart.update(); } else { lrTrendChart = new Chart(document.getElementById('lrTrendChart'), cfg1); }
   if(lrMarginChart){ lrMarginChart.data=cfg2.data; lrMarginChart.update(); } else { lrMarginChart = new Chart(document.getElementById('lrMarginChart'), cfg2); }
 
