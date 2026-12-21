@@ -144,6 +144,14 @@
   .chart-wrap{position:relative; width:100%;}
   .grid-2{display:grid; grid-template-columns:1.3fr 1fr; gap:20px;}
   .grid-2 > *{min-width:0;}
+  .kas-pair{grid-template-columns:1.55fr 1fr; align-items:stretch;}
+  .kas-pair table{font-size:11.8px;}
+  .kas-pair thead th{white-space:normal; padding:7px 7px; font-size:9.8px; line-height:1.3; vertical-align:bottom;}
+  .kas-pair tbody td, .kas-pair tfoot td{padding:8px 7px;}
+  .kas-pair td.num{font-size:11.3px;}
+  .kas-pair tbody td:first-child{white-space:normal; min-width:150px;}
+  .kas-pair > .panel{display:flex; flex-direction:column;}
+  .kas-pair .chart-wrap{flex:1; min-height:300px;}
   @media (max-width:980px){ .grid-2{grid-template-columns:1fr;} }
 
   table{width:100%; border-collapse:collapse; font-size:12.8px;}
@@ -459,6 +467,7 @@
         </div>
       </div>
 
+      <div class="grid-2 kas-pair">
       <div class="panel">
         <div class="panel-head">
           <div>
@@ -486,6 +495,7 @@
           </div>
         </div>
         <div class="chart-wrap" style="height:300px;"><canvas id="kasDebitKreditChart"></canvas></div>
+      </div>
       </div>
 
       <div class="panel">
